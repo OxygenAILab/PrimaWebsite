@@ -36,8 +36,8 @@ const faqGroups: Array<{ title: Localized; items: Array<{ q: Localized; a: Local
       {
         q: { zh: "Prima 现在可以用了吗？收费吗？", en: "Can I use Prima now? Is it free?" },
         a: {
-          zh: "还没有开放注册。我们正在通过 Beta 调研筛选早期用户，入选后会单独安排体验。早期体验阶段不收费，正式阶段的收费形态会结合产品完成度再公布。",
-          en: "Registration is not open yet. Beta research is selecting early users, and selected users receive separate access arrangements. Early access is free; commercial terms will be published later based on product maturity.",
+          zh: "还没有开放注册。公测预约将在 2026 年 12 月 14 日 00:00 开放，届时可通过正式预约入口提交申请。收费形态会结合产品完成度再公布。",
+          en: "Registration is not open yet. Public beta reservations begin on 14 December 2026 at 00:00, when the official reservation entry opens. Commercial terms will be published later based on product maturity.",
         },
       },
       {
@@ -142,10 +142,10 @@ export default function About() {
 
       <BetaCta
         id="contact-title"
-        title={{ zh: "想影响产品方向？", en: "Want to influence the product?" }}
+        title={{ zh: "第一批公测名额即将开放", en: "The first public beta round is approaching" }}
         copy={{
-          zh: "填写约 5 分钟的问卷，告诉我们你的真实场景、痛点和部署期待。入选用户有机会进入 Beta。",
-          en: "Complete a five-minute survey to share your real scenarios, pain points, and deployment expectations. Selected users may enter Beta.",
+          zh: "预约将在 2026 年 12 月 14 日 00:00 开放。你可以先查看倒计时，正式入口开放后按钮会自动启用。",
+          en: "Reservations open on 14 December 2026 at 00:00. View the countdown now; the official entry activates automatically when reservations open.",
         }}
       />
     </main>

@@ -109,8 +109,8 @@ export default function Scenarios() {
 
       <BetaCta
         id="scenario-cta-title"
-        title={{ zh: "你的场景没有被覆盖？", en: "Scenario not covered?" }}
-        copy={{ zh: "告诉我们你工作中最容易返工的环节。你的反馈会直接影响我们下一轮打磨的重点。", en: "Tell us where your work is easiest to redo. Your feedback directly sets the next refinement focus." }}
+        title={{ zh: "想让 Prima 接住你的长任务？", en: "Want Prima to carry your long tasks?" }}
+        copy={{ zh: "公测预约将在 2026 年 12 月 14 日 00:00 开放。查看倒计时，开放后即可进入正式预约入口。", en: "Public beta reservations open on 14 December 2026 at 00:00. View the countdown and enter the official reservation flow when it opens." }}
       />
     </main>
   );

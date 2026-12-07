@@ -114,8 +114,8 @@ export default function HowItWorks() {
 
       <BetaCta
         id="how-cta-title"
-        title={{ zh: "想试试这套工作方式？", en: "Want to try this workflow?" }}
-        copy={{ zh: "我们正在邀请真实用户参与 Beta，验证这套设计是否真的能减少返工。", en: "We are inviting real users into Beta to test whether this design actually reduces rework." }}
+        title={{ zh: "准备用真实任务检验它？", en: "Ready to test it on real work?" }}
+        copy={{ zh: "Prima 公测预约将在 2026 年 12 月 14 日 00:00 开放。正式入口开放后，你可以从这里提交预约。", en: "Prima public beta reservations open on 14 December 2026 at 00:00. The official entry will be available here." }}
       />
     </main>
   );

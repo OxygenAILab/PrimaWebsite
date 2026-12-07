@@ -266,8 +266,8 @@ export default function Pricing() {
 
       <BetaCta
         id="pricing-cta-title"
-        title={{ zh: "还没确定选哪一档？", en: "Unsure which tier fits?" }}
-        copy={{ zh: "参加 Beta 调研，告诉我们任务规模、并发需求和媒体用量，我们会帮你判断合适档位。", en: "Join Beta research and tell us task scale, concurrency, and media use; we can help you choose a tier." }}
+        title={{ zh: "公测预约即将开放", en: "Public beta reservations are approaching" }}
+        copy={{ zh: "2026 年 12 月 14 日 00:00 开放正式预约。当前页面展示计划档位，实际权益以开放时公布的信息为准。", en: "Official reservations open on 14 December 2026 at 00:00. Plans shown here are provisional; final benefits follow the launch notice." }}
       />
     </main>
   );

@@ -30,18 +30,18 @@ const navEntries: NavEntry[] = [
   { id: "pricing", page: "pricing", label: { zh: "定价", en: "Pricing" } },
   { id: "model-list", page: "model-list", label: { zh: "模型列表", en: "Model list" } },
   { id: "about", page: "about", label: { zh: "关于项目", en: "About" } },
-  { id: "beta", page: "beta", label: { zh: "Beta 调研", en: "Beta research" } },
+  { id: "reservation", page: "reservation", label: { zh: "公测预约", en: "Beta reservations" } },
 ];
 
-const alphaOpenAt = Date.parse(siteConfig.alphaOpenAt);
+const reservationOpenAt = Date.parse(siteConfig.reservationOpenAt);
 
 function Announce() {
-  const { locale } = useI18n();
-  const [opened, setOpened] = useState(() => Date.now() >= alphaOpenAt);
+  const { t } = useI18n();
+  const [opened, setOpened] = useState(() => Date.now() >= reservationOpenAt);
 
   useEffect(() => {
     const tick = window.setInterval(
-      () => setOpened(Date.now() >= alphaOpenAt),
+      () => setOpened(Date.now() >= reservationOpenAt),
       30_000,
     );
     return () => window.clearInterval(tick);
@@ -49,14 +49,8 @@ function Announce() {
 
   return (
     <div className="announce">
-      <a href="/download/">
-        {opened
-          ? locale === "zh"
-            ? "Prima Alpha Test 已开放，查看下载与内测资格 →"
-            : "Prima Alpha Test is open. View downloads and eligibility →"
-          : locale === "zh"
-            ? `Prima Alpha Test ${siteConfig.alphaOpenLabel.zh} 开放，查看下载页 →`
-            : `Prima Alpha Test opens ${siteConfig.alphaOpenLabel.en}. View downloads →`}
+      <a href="/reservation/">
+        {opened ? t("announce.reservationOpen") : t("announce.reservation")}
       </a>
     </div>
   );
@@ -164,11 +158,9 @@ export function Header({ active = "home" }: { active?: PrimaPage }) {
           </nav>
           <a
             className="button primary compact header-cta"
-            href={active === "beta" ? siteConfig.surveyUrl : "./beta/"}
-            target={active === "beta" ? "_blank" : undefined}
-            rel="noopener noreferrer"
+            href={active === "reservation" ? "#main" : fromPage(active, "reservation/")}
           >
-            {t("cta.joinBeta")}
+            {t("cta.reserveBeta")}
           </a>
           <button
             type="button"
@@ -222,10 +214,10 @@ export function Header({ active = "home" }: { active?: PrimaPage }) {
             )}
             <a
               className="button primary mobile-menu-cta"
-              href={active === "beta" ? siteConfig.surveyUrl : "./beta/"}
+              href={active === "reservation" ? "#main" : fromPage(active, "reservation/")}
               onClick={() => setMenuOpen(false)}
             >
-              {t("cta.joinBeta")}
+              {t("cta.reserveBeta")}
             </a>
           </nav>
         </div>
@@ -279,8 +271,7 @@ export function Footer({ active = "home" }: { active?: PrimaPage }) {
           ))}
         </nav>
         <nav aria-label={pick({ zh: "参与入口", en: "Participation links" })}>
-          <a href={fromPage(active, "beta/")}>{pick({ zh: "Beta 调研", en: "Beta research" })}</a>
-          <a href={siteConfig.surveyUrl} target="_blank" rel="noopener noreferrer">{t("cta.joinBeta")}</a>
+          <a href={fromPage(active, "reservation/")}>{pick({ zh: "公测预约", en: "Beta reservations" })}</a>
           <a href={siteConfig.oxygenUrl} target="_blank" rel="noopener noreferrer">Oxygen AI</a>
           <a href={siteConfig.labUrl} target="_blank" rel="noopener noreferrer">OxygenAI Lab</a>
           <a href="https://oxygenai.top/progress/" target="_blank" rel="noopener noreferrer">{pick({ zh: "模型研究", en: "Model research" })}</a>
@@ -289,7 +280,7 @@ export function Footer({ active = "home" }: { active?: PrimaPage }) {
       </div>
       <div className="container footer-bottom">
         <p>&copy; 2026 Oxygen AI</p>
-        <p>{pick({ zh: "产品仍在打磨，能力描述不代表已经可用；反馈仅用于产品研究与 Beta 招募。", en: "The product is still being refined; descriptions do not imply availability. Feedback is used only for product research and Beta recruitment." })}</p>
+        <p>{pick({ zh: "产品仍在打磨，能力描述不代表已经可用；公测资格与开放时间以正式页面为准。", en: "The product is still being refined; descriptions do not imply availability. Public beta access and timing follow the official page." })}</p>
         <nav className="footer-legal" aria-label={pick({ zh: "法务与页脚工具", en: "Legal and footer tools" })}>
           <a href={fromPage(active, "privacy/")}>{pick({ zh: "隐私", en: "Privacy" })}</a>
           <a href={fromPage(active, "terms/")}>{pick({ zh: "条款", en: "Terms" })}</a>

@@ -12,7 +12,7 @@ type Phase = {
 
 const phases: Phase[] = [
   {
-    title: { zh: "现在 · Beta 调研", en: "Now · Beta research" },
+    title: { zh: "现在 · 公测预约", en: "Now · Beta reservations" },
     status: { zh: "进行中", en: "Active" },
     tone: "mint",
     items: [
@@ -78,8 +78,8 @@ export default function Roadmap() {
 
       <BetaCta
         id="roadmap-cta-title"
-        title={{ zh: "想影响这个路线图？", en: "Want to shape this roadmap?" }}
-        copy={{ zh: "填写 Beta 调研，告诉我们你最需要的能力。调研反馈会直接决定优先级。", en: "Complete Beta research and tell us the capabilities you need most; feedback directly sets priorities." }}
+        title={{ zh: "想最早进入这条路线？", en: "Want to enter this roadmap early?" }}
+        copy={{ zh: "Prima 公测预约将在 2026 年 12 月 14 日 00:00 开放。正式入口开放后，你可以从这里提交预约。", en: "Prima public beta reservations open on 14 December 2026 at 00:00. The official entry will be available here." }}
       />
     </main>
   );

@@ -5,14 +5,19 @@ export const siteConfig = {
   oxygenUrl: "https://oxygenai.top/",
   labUrl: "https://lab.oxygenai.top/",
   primaHubUrl: "https://hub.primaai.top/",
-  surveyUrl: "https://v.wjx.cn/vm/miVoicp.aspx#",
+  reservationUrl: "https://v.wjx.cn/vm/miVoicp.aspx#",
+  reservationOpenAt: "2026-12-14T00:00:00+08:00",
+  reservationOpenLabel: {
+    zh: "2026 年 12 月 14 日 00:00",
+    en: "14 December 2026, 00:00",
+  } satisfies Localized,
   alphaOpenAt: "2026-11-22T20:45:00+08:00",
   alphaOpenLabel: {
     zh: "今日 20:45",
     en: "today at 20:45",
   } satisfies Localized,
   betaStatus: {
-    zh: "早期共创 · Beta 调研中",
-    en: "Early co-creation · Beta research",
+    zh: "公测预约 · 12 月 14 日开放",
+    en: "Public beta · reservations open 14 Dec",
   } satisfies Localized,
 };

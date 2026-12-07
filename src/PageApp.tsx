@@ -8,7 +8,7 @@ import SectionRail from "./components/SectionRail";
 
 export type PrimaPage =
   | "home"
-  | "beta"
+  | "reservation"
   | "about"
   | "how-it-works"
   | "scenarios"

@@ -5,7 +5,7 @@ import "@fontsource/lora/400.css";
 import "@fontsource/lora/500.css";
 import App from "./App";
 import PageApp, { type PrimaPage } from "./PageApp";
-import BetaSection from "./components/Beta";
+import Reservation from "./components/Reservation";
 import About from "./components/About";
 import HowItWorks from "./components/HowItWorks";
 import Scenarios from "./components/Scenarios";
@@ -33,7 +33,7 @@ const pageId = (document.body.dataset.page ?? "home") as PrimaPage;
 
 /* 首页由 App 自带完整版式，其余子页共用 PageApp 外壳 */
 const pageMap: Partial<Record<PrimaPage, React.ReactNode>> = {
-  beta: <BetaSection />,
+  reservation: <Reservation />,
   about: <About />,
   "how-it-works": <HowItWorks />,
   scenarios: <Scenarios />,

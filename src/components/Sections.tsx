@@ -29,14 +29,14 @@ const updates: Array<{ date: string; tag: Localized; title: Localized; copy: Loc
     external: true,
   },
   {
-    date: "2026.09",
-    tag: { zh: "共创", en: "Co-creation" },
-    title: { zh: "Beta 调研持续进行", en: "Beta research continues" },
+    date: "2026.12",
+    tag: { zh: "公测", en: "Public beta" },
+    title: { zh: "公测预约 12 月 14 日开放", en: "Beta reservations open on 14 December" },
     copy: {
-      zh: "我们继续寻找真实长任务场景，尤其是多文件协作、数据链路和长文档工作中的断点。",
-      en: "We are looking for real long-task cases, especially breaks in multi-file work, data pipelines, and long documents.",
+      zh: "预约将于北京时间 2026 年 12 月 14 日 00:00 开放，页面会同步倒计时与入口状态。",
+      en: "Reservations open at 00:00 Beijing time on 14 December 2026; the page tracks the countdown and entry state.",
     },
-    href: "./beta/",
+    href: "./reservation/",
     external: false,
   },
 ];
@@ -58,7 +58,7 @@ export function Hero() {
             {pick({ zh: "Prima 把多文件编程、数据分析与长文档写作里的约束、决策和失败教训组织成连续的工作记忆。", en: "Prima organizes constraints, decisions, and lessons from multi-file coding, data analysis, and long-document work into continuous working memory." })}
           </p>
           <div className="hero-actions">
-            <a className="button primary" href="./beta/">{t("cta.joinBeta")}</a>
+            <a className="button primary" href="./reservation/">{t("cta.reserveBeta")}</a>
             <a className="button ghost" href="#product">{pick({ zh: "了解产品方向", en: "Product direction" })}</a>
           </div>
         </div>
@@ -182,7 +182,7 @@ export function Updates() {
 }
 
 export function StageAndBeta() {
-  const { pick, t } = useI18n();
+  const { pick } = useI18n();
 
   return (
     <>
@@ -195,23 +195,15 @@ export function StageAndBeta() {
           </p>
         </div>
       </section>
-      <section className="cta-section" id="beta" aria-labelledby="beta-title">
+      <section className="cta-section" id="reservation" aria-labelledby="reservation-cta-title">
         <div className="container reveal">
-          <p className="eyebrow">{pick({ zh: "Beta 调研", en: "Beta research" })}</p>
-          <PhraseTitle id="beta-title" title={{ zh: "现在参与，影响第一版", en: "Join now and shape the first version" }} />
+          <p className="eyebrow">{pick({ zh: "公测预约", en: "Beta reservations" })}</p>
+          <PhraseTitle id="reservation-cta-title" title={{ zh: "12 月 14 日，预约 Prima 公测", en: "Reserve Prima beta on 14 December" }} />
           <p className="section-copy">
-            {pick({ zh: "问卷约需 5 分钟，覆盖你的使用习惯、真实痛点、部署偏好和服务期待，同时作为 Beta 用户筛选参考。入选用户有机会提前体验产品。", en: "The survey takes about five minutes and covers usage habits, real pain points, deployment preferences, and service expectations. Responses also inform early access." })}
+            {pick({ zh: "公测预约将在北京时间 2026 年 12 月 14 日 00:00 开放。正式入口开放前，页面会持续显示倒计时。", en: "Public beta reservations open at 00:00 Beijing time on 14 December 2026. The countdown remains available until the official entry opens." })}
           </p>
-          <ul className="benefit-list">
-            <li>{pick({ zh: "入选用户有机会提前体验产品，体验周期以活动规则为准。", en: "Selected users may get early access; terms govern the access period." })}</li>
-            <li>{pick({ zh: "有效问题反馈可获得对应奖励，具体以活动规则为准。", en: "Valid feedback may receive rewards according to the activity rules." })}</li>
-            <li>{pick({ zh: "用户信息严格保密，仅用于产品研究和 Beta 招募。", en: "User information is confidential and used only for product research and Beta recruitment." })}</li>
-          </ul>
           <div className="hero-actions">
-            <a className="button primary" href="./beta/">{t("cta.joinBeta")}</a>
-            <a className="button ghost" href={siteConfig.surveyUrl} target="_blank" rel="noopener noreferrer">
-              {pick({ zh: "直接打开问卷", en: "Open survey" })}
-            </a>
+            <a className="button primary" href="./reservation/">{pick({ zh: "查看预约倒计时", en: "View reservation countdown" })}</a>
           </div>
         </div>
       </section>

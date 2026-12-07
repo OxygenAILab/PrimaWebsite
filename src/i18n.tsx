@@ -5,10 +5,14 @@ export type Locale = "zh" | "en";
 type Entry = { zh: string; en: string };
 
 const dictionary = {
-  "cta.joinBeta": { zh: "参与 Beta 调研", en: "Join Beta research" },
-  "announce.beta": {
-    zh: "Prima Beta 调研进行中，约 5 分钟 →",
-    en: "Prima Beta research is open; about 5 minutes →",
+  "cta.reserveBeta": { zh: "预约公测", en: "Reserve beta" },
+  "announce.reservation": {
+    zh: "Prima 公测预约将于 12 月 14 日 00:00 开放，查看倒计时 →",
+    en: "Prima beta reservations open 14 December at 00:00. View countdown →",
+  },
+  "announce.reservationOpen": {
+    zh: "Prima 公测预约已开放，立即预约 →",
+    en: "Prima beta reservations are open. Reserve now →",
   },
   "prima.slogan": { zh: "星火灵现，构于基元。", en: "Spark dreams, build from primitives." },
   "region.detecting": { zh: "正在识别访问区域…", en: "Detecting your region..." },

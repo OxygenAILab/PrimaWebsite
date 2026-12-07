@@ -19,7 +19,7 @@ export default function BetaCta({ id, title, copy }: BetaCtaProps) {
           <PhraseTitle id={id} title={title} />
           <p>{pick(copy)}</p>
         </div>
-        <a className="button primary" href="../beta/">{t("cta.joinBeta")}</a>
+        <a className="button primary" href="../reservation/">{t("cta.reserveBeta")}</a>
       </div>
     </section>
   );
