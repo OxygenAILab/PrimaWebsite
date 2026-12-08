@@ -1,230 +1,118 @@
 import type { Localized } from "./content";
 
-export type ModelRegion = "china" | "global";
+export type ModelPlanId = "free" | "spark" | "spark-plus" | "prima";
 
-type ModelEntry = {
+export type ModelVendor = {
+  key: string;
+  name: Localized;
+  icon?: string;
+};
+
+export type ModelEntry = {
+  id: number;
   name: string;
-  vendor: string;
-  regions: ModelRegion[];
-  beta: boolean;
-  icon?: string;
-  note?: Localized;
+  plan: ModelPlanId;
+  vendor: ModelVendor;
 };
 
-type VendorGroup = {
-  vendor: string;
-  icon?: string;
-  models: ModelEntry[];
+export type ModelPlan = {
+  id: ModelPlanId;
+  label: string;
 };
 
-export function groupByVendor(entries: ModelEntry[]): VendorGroup[] {
-  const groups = new Map<string, VendorGroup>();
-  for (const entry of entries) {
-    const group = groups.get(entry.vendor) ?? { vendor: entry.vendor, icon: entry.icon, models: [] };
-    group.models.push(entry);
-    groups.set(entry.vendor, group);
-  }
-  return [...groups.values()].sort((a, b) => compareVendor(a.vendor, b.vendor));
-}
-
-export function isOverseasOnly(entry: ModelEntry) {
-  return !entry.regions.includes("china");
-}
-
-/* 变体后缀：同代内的不同型号，Max 与 Flash 同属一个代际 */
-const variantSuffixes = ["preview", "turbo", "flash", "max", "pro", "sol", "terra", "astra"];
-
-/* 产品线：去掉版本号与变体后缀。Qwen 3.8 Max → Qwen；Claude Opus 4.7 → Claude Opus */
-function productLineOf(name: string) {
-  return name
-    .split(" ")
-    .filter((word) => !/\d/.test(word) && !variantSuffixes.includes(word.toLowerCase()))
-    .join(" ");
-}
-
-function generationKey(name: string) {
-  /* 独立的四位数字是发布日期（DeepSeek V4 Pro 0813），不参与代际比较，否则 0813 会大过 4.1 */
-  return (name.match(/\d+(?:\.\d+)*/g) ?? []).filter((part) => !/^\d{4}$/.test(part)).join(".");
-}
-
-function compareGenerationDesc(a: string, b: string) {
-  const va = a.split(".").map(Number);
-  const vb = b.split(".").map(Number);
-  for (let i = 0; i < Math.max(va.length, vb.length); i += 1) {
-    const diff = (vb[i] ?? 0) - (va[i] ?? 0);
-    if (diff !== 0) return diff;
-  }
-  return 0;
-}
-
-type ModelGeneration = { key: string; models: ModelEntry[] };
-type ModelLine = { line: string; generations: ModelGeneration[] };
-
-/* 产品线成列、代际成行，代际内从新到旧 */
-export function groupByLine(entries: ModelEntry[]): ModelLine[] {
-  const lines = new Map<string, ModelLine>();
-  for (const entry of entries) {
-    const lineName = productLineOf(entry.name);
-    const gen = generationKey(entry.name) || entry.name;
-    const line = lines.get(lineName) ?? { line: lineName, generations: [] };
-    const bucket = line.generations.find((item) => item.key === gen);
-    if (bucket) bucket.models.push(entry);
-    else line.generations.push({ key: gen, models: [entry] });
-    lines.set(lineName, line);
-  }
-  for (const line of lines.values()) {
-    line.generations.sort((a, b) => compareGenerationDesc(a.key, b.key));
-  }
-  return [...lines.values()];
-}
-
-type ModelSeed = { name: string; beta: boolean; regions?: ModelRegion[]; note?: Localized };
-type VendorSeed = { vendor: string; icon?: string; models: ModelSeed[] };
-
-const mainlandAndGlobal: ModelRegion[] = ["china", "global"];
-const globalOnly: ModelRegion[] = ["global"];
-
-/* 顺序即页面展示顺序：厂商按首次出现排列，厂商内按数据书写排列 */
-const vendorCatalog: VendorSeed[] = [
-  {
-    vendor: "Alibaba",
-    icon: "/vendors/qwen.svg",
-    models: [
-      { name: "Qwen 3.8 Max", beta: true },
-      { name: "Qwen 3.8 Flash", beta: true },
-      { name: "Qwen 3.7 Max", beta: true },
-      { name: "Qwen 3.7 Flash", beta: true },
-    ],
-  },
-  {
-    vendor: "Z.ai",
-    icon: "/vendors/zai.svg",
-    models: [
-      { name: "GLM 5.3 Flash", beta: true },
-      { name: "GLM 5.3", beta: false },
-      { name: "GLM 5.2", beta: false },
-    ],
-  },
-  {
-    vendor: "ByteDance",
-    icon: "/vendors/bytedance.svg",
-    models: [
-      { name: "Seed 2.1 Turbo", beta: false },
-      { name: "Seed 2.1 Pro", beta: false },
-    ],
-  },
-  {
-    vendor: "StepFun",
-    icon: "/vendors/stepfun.svg",
-    models: [
-      { name: "Step 5 Preview", beta: false },
-      { name: "Step 3.7 Flash", beta: false },
-      { name: "Step 3.5 Flash", beta: false },
-    ],
-  },
-  {
-    vendor: "Moonshot AI",
-    icon: "/vendors/moonshot.svg",
-    models: [{ name: "Kimi K3", beta: false }],
-  },
-  {
-    vendor: "DeepSeek",
+const vendors = {
+  deepseek: {
+    key: "deepseek",
+    name: { zh: "DeepSeek", en: "DeepSeek" },
     icon: "/vendors/deepseek.svg",
-    models: [
-      { name: "DeepSeek V4.1 Flash", beta: true },
-      { name: "DeepSeek V4 Pro 0813", beta: true },
-      { name: "DeepSeek V3.2", beta: true },
-    ],
   },
-  {
-    vendor: "Tencent",
-    icon: "/vendors/hunyuan.svg",
-    models: [
-      { name: "Hy 3", beta: false },
-      { name: "Hy 4 Preview", beta: false },
-    ],
+  moonshot: {
+    key: "moonshot",
+    name: { zh: "月之暗面", en: "Moonshot AI" },
+    icon: "/vendors/moonshot.svg",
   },
-  {
-    vendor: "Xiaomi",
+  zhipu: {
+    key: "zhipu",
+    name: { zh: "智谱", en: "Zhipu AI" },
+    icon: "/vendors/zai.svg",
+  },
+  qwen: {
+    key: "qwen",
+    name: { zh: "阿里通义", en: "Alibaba Qwen" },
+    icon: "/vendors/qwen.svg",
+  },
+  minimax: {
+    key: "minimax",
+    name: { zh: "MiniMax", en: "MiniMax" },
+  },
+  xiaomi: {
+    key: "xiaomi",
+    name: { zh: "小米", en: "Xiaomi" },
     icon: "/vendors/xiaomi.svg",
-    models: [
-      { name: "MIMO V2.6 Flash", beta: false },
-      { name: "MIMO V2.6 Pro", beta: false },
-    ],
   },
-  {
-    vendor: "xAI",
-    icon: "/vendors/xai.svg",
-    models: [
-      { name: "Grok 4.6", beta: false, regions: globalOnly },
-      { name: "Grok 4.7", beta: false, regions: globalOnly },
-    ],
+  bytedance: {
+    key: "bytedance",
+    name: { zh: "字节跳动", en: "ByteDance" },
+    icon: "/vendors/bytedance.svg",
   },
-  {
-    vendor: "Anthropic",
-    icon: "/vendors/anthropic.svg",
-    models: [
-      { name: "Claude Opus 4.6", beta: false, regions: globalOnly },
-      { name: "Claude Opus 4.7", beta: false, regions: globalOnly },
-      { name: "Claude Opus 4.8", beta: true, regions: globalOnly },
-      { name: "Claude Opus 5", beta: true, regions: globalOnly },
-      { name: "Claude Fable 5", beta: true, regions: globalOnly },
-      { name: "Claude Fable 5.1", beta: false, regions: globalOnly },
-    ],
+  stepfun: {
+    key: "stepfun",
+    name: { zh: "阶跃星辰", en: "StepFun" },
+    icon: "/vendors/stepfun.svg",
   },
-  {
-    vendor: "OpenAI",
-    icon: "/vendors/openai.svg",
-    models: [
-      { name: "GPT 5.6 Terra", beta: true, regions: globalOnly },
-      { name: "GPT 5.6 Sol", beta: true, regions: globalOnly },
-      { name: "GPT 6 Sol", beta: false, regions: globalOnly },
-      { name: "GPT 6 Astra", beta: true, regions: globalOnly },
-    ],
-  },
-  {
-    vendor: "Google",
-    icon: "/vendors/google.svg",
-    models: [
-      { name: "Gemini 3.1 Pro", beta: false, regions: globalOnly },
-      { name: "Gemini 3.8 Flash", beta: false, regions: globalOnly },
-    ],
-  },
-  {
-    vendor: "Yosee",
-    icon: "/vendors/yosee.png",
-    models: [
-      {
-        name: "Xiaobai 5 Pro",
-        beta: false,
-        regions: globalOnly,
-        note: {
-          zh: "Yosee 问小白的小白 5 Pro，仅在海外服务中开放。",
-          en: "Yosee's Xiaobai 5 Pro, available only in overseas services.",
-        },
-      },
-    ],
-  },
+} satisfies Record<string, ModelVendor>;
+
+// GitH ub@OxygenAILab | Oxyg enAILab@StarsailsClover
+export const modelPlans: ModelPlan[] = [
+  { id: "free", label: "Free" },
+  { id: "spark", label: "Spark" },
+  { id: "spark-plus", label: "Spark+" },
+  { id: "prima", label: "Prima" },
 ];
 
-export const modelMatrix: ModelEntry[] = vendorCatalog.flatMap((vendor) =>
-  vendor.models.map((model) => ({
-    name: model.name,
-    vendor: vendor.vendor,
-    regions: model.regions ?? mainlandAndGlobal,
-    beta: model.beta,
-    ...(vendor.icon ? { icon: vendor.icon } : {}),
-    ...(model.note ? { note: model.note } : {}),
-  })),
-);
+export const supportedModels: ModelEntry[] = [
+  { id: 1, plan: "free", name: "DeepSeek V3.2", vendor: vendors.deepseek },
+  { id: 2, plan: "free", name: "Kimi K2.5", vendor: vendors.moonshot },
+  { id: 3, plan: "free", name: "GLM 5.3 Flash", vendor: vendors.zhipu },
+  { id: 4, plan: "free", name: "Qwen3.8 Flash", vendor: vendors.qwen },
+  { id: 5, plan: "free", name: "MiniMax M3.1 Flash", vendor: vendors.minimax },
+  { id: 6, plan: "free", name: "MiMo V2.6 Flash", vendor: vendors.xiaomi },
+  { id: 7, plan: "spark", name: "Doubao Seed 2.1 Turbo", vendor: vendors.bytedance },
+  { id: 8, plan: "spark", name: "DeepSeek V4.1 Flash", vendor: vendors.deepseek },
+  { id: 9, plan: "spark", name: "MiniMax M3", vendor: vendors.minimax },
+  { id: 10, plan: "spark", name: "MiMo V2.6 Pro", vendor: vendors.xiaomi },
+  { id: 11, plan: "spark", name: "Doubao Seed Code", vendor: vendors.bytedance },
+  { id: 12, plan: "spark", name: "Kimi K2.7 Code", vendor: vendors.moonshot },
+  { id: 13, plan: "spark", name: "MiniMax M2.7", vendor: vendors.minimax },
+  { id: 14, plan: "spark-plus", name: "DeepSeek V4 Pro", vendor: vendors.deepseek },
+  { id: 15, plan: "spark-plus", name: "GLM 5.3", vendor: vendors.zhipu },
+  { id: 16, plan: "spark-plus", name: "Qwen3.8 Max", vendor: vendors.qwen },
+  { id: 17, plan: "spark-plus", name: "Kimi K3.1 Pro", vendor: vendors.moonshot },
+  { id: 18, plan: "spark-plus", name: "MiniMax M4", vendor: vendors.minimax },
+  { id: 19, plan: "spark-plus", name: "Doubao Seed 2.1 Pro", vendor: vendors.bytedance },
+  { id: 20, plan: "spark-plus", name: "GLM 5.2", vendor: vendors.zhipu },
+  { id: 21, plan: "prima", name: "Qwen4 Max", vendor: vendors.qwen },
+  { id: 22, plan: "prima", name: "GLM 5.4", vendor: vendors.zhipu },
+  { id: 23, plan: "prima", name: "Kimi K3", vendor: vendors.moonshot },
+  { id: 24, plan: "prima", name: "Kimi K3.1 Pro Highspeed", vendor: vendors.moonshot },
+  { id: 25, plan: "prima", name: "Step 5 Preview", vendor: vendors.stepfun },
+];
 
-/* 厂商排序：在中国大陆有可用模型的算国产厂商。国产先 A→Z，海外再 A→Z，
-   判据用区域而不是手写名单，和页面上「其他地区独有」的口径是同一件事 */
-const mainlandVendors = new Set(
-  modelMatrix.filter((entry) => entry.regions.includes("china")).map((entry) => entry.vendor),
-);
+export function groupModelsByPlan(entries: ModelEntry[]) {
+  return modelPlans
+    .map((plan) => ({
+      plan,
+      models: entries.filter((entry) => entry.plan === plan.id),
+    }))
+    .filter((group) => group.models.length > 0);
+}
 
-function compareVendor(a: string, b: string) {
-  const rank = (vendor: string) => (mainlandVendors.has(vendor) ? 0 : 1);
-  return rank(a) - rank(b) || a.localeCompare(b, "en");
+//G itHub@Oxygen AILab | OxygenA ILab@Starsai lsClover
+export function uniqueVendors(entries: ModelEntry[]) {
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    if (seen.has(entry.vendor.key)) return false;
+    seen.add(entry.vendor.key);
+    return true;
+  }).map((entry) => entry.vendor);
 }
