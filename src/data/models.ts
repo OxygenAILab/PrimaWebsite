@@ -44,6 +44,7 @@ const vendors = {
   minimax: {
     key: "minimax",
     name: { zh: "MiniMax", en: "MiniMax" },
+    icon: "/vendors/minimax.svg",
   },
   xiaomi: {
     key: "xiaomi",

@@ -1,8 +1,8 @@
 :root {
   /* ---- 珠光白：白里带紫，紫是白自己的干涉色，不是刷在白上的色块 ----
      对比度按最坏点算（天光最浓处 #ECE6F9）：标题 14.7 / 正文 7.0 / 小标签与链接 4.6~4.7 */
-  --bg: #F4F2FB;
-  --bg-alt: #EAE5F6;
+  --bg: #FFFFFF;
+  --bg-alt: #F7F7F8;
   --white: #fff;
   --border: rgba(76, 56, 122, .13);
   --ink: #191527;
@@ -1847,8 +1847,8 @@ button.model-chip[aria-pressed="true"] {
 
 /* Family v2 preview (2026-11-10): shared 12-column editorial rhythm, Prima accent. */
 :root {
-  --bg: #f6f5f2;
-  --bg-alt: #efede8;
+  --bg: #FFFFFF;
+  --bg-alt: #F7F7F8;
   --white: #fff;
   --border: rgba(45, 38, 58, .13);
   --ink: #1b1722;
