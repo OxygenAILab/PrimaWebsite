@@ -1,4 +1,4 @@
-const CACHE_NAME = "prima-site-v5";
+const CACHE_NAME = "prima-site-v15";
 // 页面直接读这条缓存记录，判断「上一次导航到底走没走通网络」
 const OFFLINE_FLAG = "/__offline-state";
 const PRECACHE = [
@@ -50,13 +50,19 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)),
-      ),
-    ),
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("prima-site-") && key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+      .then((clients) => Promise.all(clients.map((client) => client.navigate(client.url).catch(() => null))))
   );
-  self.clients.claim();
 });
 
 function markState(offline) {

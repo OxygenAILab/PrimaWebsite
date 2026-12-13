@@ -19,8 +19,14 @@ import { I18nProvider } from "./i18n";
 import OfflineBanner from "./components/OfflineBanner";
 import "./site.css";
 
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker
+    .register("/sw.js", { updateViaCache: "none" })
+    .then((registration) => {
+      void registration.update();
+      window.setInterval(() => void registration.update(), 60_000);
+    })
+    .catch(() => {});
 }
 
 const rootElement = document.getElementById("root");
