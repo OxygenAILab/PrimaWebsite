@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import SplitTitle from "./SplitTitle";
+import { useEffect, useState } from "react";
 import { siteConfig } from "../config";
 import { useI18n } from "../i18n";
 
@@ -18,70 +17,58 @@ type GateStatus = {
   open: boolean;
   open_at: string;
   server_time: string;
-  signed_in: boolean;
-  authorized: boolean;
-  account: { email: string; name: string } | null;
-  login_path: string | null;
   releases: Release[];
 };
 
-const AUTH_ERRORS: Record<string, { zh: string; en: string }> = {
-  not_open: {
-    zh: "下载入口尚未到开放时间。",
-    en: "Downloads have not opened yet.",
+const FALLBACK_RELEASES: Release[] = [
+  {
+    id: "windows",
+    platform: "windows",
+    format: "Launcher EXE",
+    filename: "PrimaLauncher-26.1.0-alpha.3-x64.exe",
+    bytes: 114_251_972,
+    sha256: "eda0b25b451b47dd06988496341ec549c9cb087b214e0e85aba15a52600fc568",
+    available: true,
+    download_path: "/download/api/files/windows",
   },
-  not_eligible: {
-    zh: "此 OxygenAccount 不在本轮 Alpha Test 名单中。",
-    en: "This OxygenAccount is not on the Alpha Test list.",
+  {
+    id: "linux-appimage",
+    platform: "linux",
+    format: "AppImage",
+    filename: "PrimaApp-0.1.0.AppImage",
+    bytes: 555_615_541,
+    sha256: "c40129709a487aa1d11beda8374d926f36b177f2dc870076ef10f97e4f6cc090",
+    available: true,
+    download_path: "/download/api/files/linux-appimage",
   },
-  sign_in_failed: {
-    zh: "登录未完成，请重新尝试。",
-    en: "Sign-in did not complete. Please try again.",
+  {
+    id: "linux-deb",
+    platform: "linux",
+    format: "DEB",
+    filename: "primaapp_0.1.0_amd64.deb",
+    bytes: 469_462_332,
+    sha256: "7c8dd4ceb510a068547607f3f2c23dc9450d33a5550c8f79ca289e6c5b8059e1",
+    available: true,
+    download_path: "/download/api/files/linux-deb",
   },
-  service_unavailable: {
-    zh: "账号服务暂时不可用，请稍后重试。",
-    en: "The account service is temporarily unavailable.",
+  {
+    id: "android",
+    platform: "android",
+    format: "APK",
+    filename: "primaapp-0.1.0-release.apk",
+    bytes: 4_714_041,
+    sha256: "26a0db31e785791d1ce9802e541495011f57de26d8090ca3521b5648b93cd730",
+    available: false,
+    download_path: "/download/api/files/android",
   },
-};
-
-function bytesLabel(bytes: number) {
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
-  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-  return `${Math.ceil(bytes / 1024)} KB`;
-}
-
-function platformName(platform: Release["platform"]) {
-  if (platform === "windows") return "Windows";
-  if (platform === "android") return "Android";
-  return "Linux";
-}
-
-function countdownParts(milliseconds: number) {
-  const total = Math.max(0, Math.floor(milliseconds / 1000));
-  return {
-    hours: String(Math.floor(total / 3600)).padStart(2, "0"),
-    minutes: String(Math.floor((total % 3600) / 60)).padStart(2, "0"),
-    seconds: String(total % 60).padStart(2, "0"),
-  };
-}
+];
 
 // Git Hub@OxygenAI Lab | OxygenAILab@Starsai lsClover
 export default function Download() {
-  const { locale, pick } = useI18n();
+  const { pick } = useI18n();
   const [status, setStatus] = useState<GateStatus | null>(null);
-  const [error, setError] = useState("");
-  const [clock, setClock] = useState(() => Date.now());
-  const [refreshing, setRefreshing] = useState(false);
-  const offsetRef = useRef(0);
-  const lastOpeningSync = useRef(0);
-
-  const authError = useMemo(() => {
-    if (typeof window === "undefined") return "";
-    return new URLSearchParams(window.location.search).get("auth_error") ?? "";
-  }, []);
 
   const loadStatus = async () => {
-    setRefreshing(true);
     try {
       const response = await fetch("/download/api/status", {
         cache: "no-store",
@@ -89,19 +76,9 @@ export default function Download() {
       });
       if (!response.ok) throw new Error(`status ${response.status}`);
       const next = (await response.json()) as GateStatus;
-      offsetRef.current = Date.parse(next.server_time) - Date.now();
       setStatus(next);
-      setClock(Date.now() + offsetRef.current);
-      setError("");
     } catch {
-      setError(
-        pick({
-          zh: "暂时无法确认下载状态，请检查网络后重试。",
-          en: "The download status could not be confirmed. Check the connection and retry.",
-        }),
-      );
-    } finally {
-      setRefreshing(false);
+      // Keep the last known state; the public download page still has direct links.
     }
   };
 
@@ -111,215 +88,80 @@ export default function Download() {
     return () => window.clearInterval(refresh);
   }, []);
 
-  useEffect(() => {
-    const tick = window.setInterval(
-      () => setClock(Date.now() + offsetRef.current),
-      1000,
-    );
-    return () => window.clearInterval(tick);
-  }, []);
+  const open = Boolean(status?.open || (!status && Date.now() >= Date.parse(siteConfig.alphaOpenAt)));
 
-  const openAt = status ? Date.parse(status.open_at) : Number.POSITIVE_INFINITY;
-  const countdownMs = openAt - clock;
-  const open = Boolean(status?.open || (status && countdownMs <= 0));
-  const countdown = countdownParts(countdownMs);
-
-  useEffect(() => {
-    if (
-      !status ||
-      status.open ||
-      countdownMs > 0 ||
-      Date.now() - lastOpeningSync.current < 3000
-    ) {
-      return;
-    }
-    lastOpeningSync.current = Date.now();
-    void loadStatus();
-  }, [countdownMs, status]);
-
-  const releases = status?.authorized ? status.releases : [];
-  const orderedReleases = ["windows", "linux", "android"].flatMap((platform) =>
-    releases.filter((release) => release.platform === platform),
-  );
-  const localizedAuthError = authError
-    ? AUTH_ERRORS[authError] ?? {
-        zh: "登录未完成，请重试。",
-        en: "Sign-in did not complete. Please retry.",
-      }
-    : null;
+  const releases = status?.releases.length ? status.releases : FALLBACK_RELEASES;
+  const desktopRelease = releases.find((release) => release.platform === "windows");
 
   return (
-    <main id="main" className="about-page download-page">
-      <section className="container about-hero download-hero" aria-labelledby="download-page-title">
-        <div className="download-hero-copy">
-          <p className="eyebrow">Prima Alpha Test</p>
-          <SplitTitle
-            id="download-page-title"
-            lead={{
-              zh: status?.authorized ? "你的内测构建" : "内测下载",
-              en: status?.authorized ? "Your alpha build" : "Alpha downloads",
-            }}
-            stress={
-              status?.authorized
-                ? { zh: "已经准备好。", en: "are ready." }
-                : open
-                  ? { zh: "使用 OxygenAccount 验证资格。", en: "Verify with OxygenAccount." }
-                  : {
-                      zh: `将于${siteConfig.alphaOpenLabel.zh} 开放。`,
-                      en: `opens ${siteConfig.alphaOpenLabel.en}.`,
-                    }
-            }
-          />
-          <p className="lead">
-            {pick({
-              zh: "Windows 用户先下载 PrimaLauncher 并登录 OxygenAccount。Launcher 会识别地区与资格，再拉取 Prima 本体和已选择的组件。",
-              en: "Windows users start with PrimaLauncher and an OxygenAccount sign-in. The Launcher resolves region and eligibility, then pulls Prima and the selected components.",
-            })}
-          </p>
-        </div>
-
-        <aside className="download-gate-panel" aria-live="polite">
-          <div className="download-gate-head">
-            <span className={`tag ${open ? "mint" : "outline"}`}>
-              {open
-                ? pick({ zh: "已开放", en: "Open" })
-                : pick({ zh: "待开放", en: "Scheduled" })}
-            </span>
-            <span className="download-gate-time">
-              {new Intl.DateTimeFormat(pick({ zh: "zh-CN", en: "en-GB" }), {
-                dateStyle: "medium",
-                timeStyle: "short",
-                timeZone: "Asia/Shanghai",
-              }).format(new Date(status?.open_at ?? siteConfig.alphaOpenAt))}
-              {" · UTC+8"}
-            </span>
-          </div>
-
-          {!status && !error ? (
-            <div className="download-gate-loading" aria-label={pick({ zh: "正在读取状态", en: "Loading status" })}>
-              <span />
-              <span />
-              <span />
-            </div>
-          ) : error ? (
-            <div className="download-gate-message">
-              <p>{error}</p>
-              <button className="button ghost" type="button" onClick={() => void loadStatus()} disabled={refreshing}>
-                {pick({ zh: "重新检查", en: "Check again" })}
-              </button>
-            </div>
-          ) : !open ? (
-            <div className="download-countdown" aria-label={pick({ zh: "距离开放时间", en: "Time until open" })}>
-              <span><strong>{countdown.hours}</strong>{pick({ zh: "时", en: "h" })}</span>
-              <i aria-hidden="true">:</i>
-              <span><strong>{countdown.minutes}</strong>{pick({ zh: "分", en: "m" })}</span>
-              <i aria-hidden="true">:</i>
-              <span><strong>{countdown.seconds}</strong>{pick({ zh: "秒", en: "s" })}</span>
-            </div>
-          ) : status?.authorized && status.account ? (
-            <div className="download-account">
-              <div>
-                <p className="download-account-label">{pick({ zh: "资格已验证", en: "Access verified" })}</p>
-                <strong>{status.account.email}</strong>
-              </div>
-              <form action="/download/api/auth/logout" method="post">
-                <button className="button ghost compact" type="submit">
-                  {pick({ zh: "退出登录", en: "Sign out" })}
-                </button>
-              </form>
-            </div>
-          ) : status?.signed_in ? (
-            <div className="download-gate-message">
-              <p>
-                {pick({
-                  zh: "当前账号不在本轮 Alpha Test 名单中。请退出后使用获邀账号登录。",
-                  en: "This account is not on the Alpha Test list. Sign out and use an invited account.",
-                })}
-              </p>
-              <form action="/download/api/auth/logout" method="post">
-                <button className="button ghost compact" type="submit">
-                  {pick({ zh: "切换账号", en: "Switch account" })}
-                </button>
-              </form>
-            </div>
-          ) : (
-            <div className="download-signin">
-              <p>
-                {pick({
-                  zh: "使用获邀的 OxygenAccount 登录，下载链接只会在验证通过后出现。",
-                  en: "Sign in with an invited OxygenAccount. Download links appear only after eligibility is verified.",
-                })}
-              </p>
-              <a className="button primary" href={status?.login_path ?? "/download/api/auth/start"}>
-                {pick({ zh: "使用 OxygenAccount 登录", en: "Sign in with OxygenAccount" })}
-              </a>
-            </div>
-          )}
-
-          {localizedAuthError ? (
-            <p className="download-auth-error" role="alert">
-              {localizedAuthError[locale]}
-            </p>
-          ) : null}
-        </aside>
-      </section>
-
-      <section className="container about-section download-files" aria-labelledby="download-files-title">
-        <div className="section-head">
-          <div>
-            <p className="eyebrow">{pick({ zh: "可用构建", en: "Available builds" })}</p>
-            <h2 id="download-files-title">
-              {status?.authorized
-                ? pick({ zh: "选择你的平台。", en: "Choose your platform." })
-                : open
-                  ? pick({ zh: "登录后显示安装包。", en: "Sign in to reveal packages." })
-                  : pick({ zh: "开放后显示安装包。", en: "Packages appear when downloads open." })}
-            </h2>
-            <p className="section-copy">
+    <main id="main" className="download-page download-showcase-page">
+      <section className="container download-stage" aria-labelledby="download-desktop-title">
+        <div className="download-stage-grid">
+          <div className="download-visual download-visual-desktop" aria-hidden="true" />
+          <div className="download-stage-copy">
+            <p className="eyebrow">Prima Alpha Test</p>
+            <h1 id="download-desktop-title">
+              {pick({ zh: "下载 Prima 桌面版。", en: "Download Prima for desktop." })}
+            </h1>
+            <p className="lead">
               {pick({
-                zh: "Windows 安装包为 PrimaLauncher Alpha。所有文件都由 Prima 下载网关校验会话后提供，不提供公开直链；安装前请核对 SHA-256。",
-                en: "The Windows package is the PrimaLauncher Alpha. Every file is served through the Prima download gate after session validation; there are no public direct links. Verify SHA-256 before installing.",
+                zh: "把项目、文件与长期任务带入桌面。Prima 在不同的修改与验证之间保留约束、决策和失败教训，让长任务不必每次从零开始。",
+                en: "Bring projects, files, and long-running work to the desktop. Prima keeps constraints, decisions, and lessons across edits and verification so long tasks do not restart from zero.",
+              })}
+            </p>
+            <div className="download-actions">
+              {desktopRelease && open && desktopRelease.available ? (
+                <a className="button primary download-button" href={desktopRelease.download_path}>
+                  {pick({ zh: "下载 Windows 版", en: "Download for Windows" })}
+                </a>
+              ) : (
+                <button className="button primary download-button" type="button" disabled>
+                  {pick({ zh: "Windows 构建同步中", en: "Windows build is syncing" })}
+                </button>
+              )}
+            </div>
+            <p className="download-action-note">
+              {pick({
+                zh: "Windows 10/11 · x64。下载无需登录，安装前请核对文件哈希。",
+                en: "Windows 10/11 · x64. No sign-in is required; verify the file hash before installing.",
               })}
             </p>
           </div>
         </div>
-
-        {status?.authorized ? (
-          <div className="download-grid">
-            {orderedReleases.map((release) => (
-              <article className="download-item" key={release.id}>
-                <div className="download-item-head">
-                  <div>
-                    <p className="download-platform">{platformName(release.platform)}</p>
-                    <h3>{release.format}</h3>
-                  </div>
-                  <span className="tag outline">Alpha</span>
-                </div>
-                <p className="download-filename">{release.filename}</p>
-                <dl className="download-specs">
-                  <div><dt>{pick({ zh: "大小", en: "Size" })}</dt><dd>{bytesLabel(release.bytes)}</dd></div>
-                  <div><dt>SHA-256</dt><dd title={release.sha256}>{release.sha256.slice(0, 16)}…</dd></div>
-                </dl>
-                {release.available ? (
-                  <a className="button primary download-button" href={release.download_path}>
-                    {pick({ zh: "下载安装包", en: "Download installer" })}
-                  </a>
-                ) : (
-                  <button className="button ghost download-button" type="button" disabled>
-                    {pick({ zh: "构建正在同步", en: "Build is syncing" })}
-                  </button>
-                )}
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="download-preview" aria-hidden="true">
-            <span>Windows · EXE</span>
-            <span>Linux · AppImage / DEB</span>
-            <span>Android · APK</span>
-          </div>
-        )}
       </section>
+
+      <section className="container download-stage download-stage-reverse" aria-labelledby="download-mobile-title">
+        <div className="download-stage-grid">
+          <div className="download-stage-copy">
+            <p className="eyebrow">Prima on mobile</p>
+            <h2 id="download-mobile-title">
+              {pick({ zh: "下载移动版 Prima。", en: "Download Prima for mobile." })}
+            </h2>
+            <p className="lead">
+              {pick({
+                zh: "离开桌面时继续查看长任务、补充上下文，并接收关键进展。移动端仍在 Alpha 测试中，能力和平台支持会逐步扩展。",
+                en: "Keep an eye on long tasks, add context, and receive key progress while away from your desk. Mobile remains in Alpha, with capabilities and platform support expanding over time.",
+              })}
+            </p>
+            <div className="download-mobile-actions">
+              <button className="button primary download-button" type="button" disabled>
+                {pick({ zh: "Android APK 暂未开放", en: "Android APK coming later" })}
+              </button>
+              <button className="button ghost" type="button" disabled>
+                {pick({ zh: "iOS 暂未开放", en: "iOS coming later" })}
+              </button>
+            </div>
+            <p className="download-action-note">
+              {pick({
+                zh: "Android APK 与 iOS 版本目前均未开放下载。",
+                en: "Android APK and iOS releases are not available for download yet.",
+              })}
+            </p>
+          </div>
+          <div className="download-visual download-visual-mobile" aria-hidden="true" />
+        </div>
+      </section>
+
     </main>
   );
 }

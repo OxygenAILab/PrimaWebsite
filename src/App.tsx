@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import PageApp from "./PageApp";
-import { Capabilities, Hero, Models, Product, Scenarios, StageAndBeta, Updates } from "./components/Sections";
+import { Hero, Inspiration, PricingCta, Product, ReservationCta, Safety } from "./components/Sections";
 
 export default function App() {
   useEffect(() => {
@@ -15,15 +15,14 @@ export default function App() {
   }, []);
 
   return (
-    <PageApp active="home" rail>
+    <PageApp active="home">
       <main id="main">
         <Hero />
         <Product />
-        <Capabilities />
-        <Scenarios />
-        <Updates />
-        <StageAndBeta />
-        <Models />
+        <PricingCta />
+        <Safety />
+        <ReservationCta />
+        <Inspiration />
       </main>
     </PageApp>
   );

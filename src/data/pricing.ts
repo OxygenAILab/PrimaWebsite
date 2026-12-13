@@ -2,7 +2,7 @@ import type { Localized } from "./content";
 
 export type PlanFamily = "SparkPlan" | "PrimaPlan" | "Credit+";
 
-type PricingVariant = {
+export type PricingVariant = {
   tier: string;
   label: string;
   price: string;
@@ -16,13 +16,13 @@ type PricingVariant = {
   note: Localized;
 };
 
-type PricingGroup = {
+export type PricingGroup = {
   family: PlanFamily;
   name: string;
   variants: PricingVariant[];
 };
 
-type PricingPlan = PricingVariant & { family: PlanFamily };
+export type PricingPlan = PricingVariant & { family: PlanFamily };
 
 /* 多档共用的取值集中一处，避免同一段文案在表里抄十遍 */
 const uni = (value: string): Localized => ({ zh: value, en: value });
@@ -92,6 +92,12 @@ export const pricingGroups: PricingGroup[] = [
           en: "Available to everyone. Paid-plan credits stack on top and free credits are consumed first. With another active subscription, Free rate and parallel limits are lifted while other rules remain.",
         },
       },
+    ],
+  },
+  {
+    family: "SparkPlan",
+    name: "Free+",
+    variants: [
       {
         tier: "Free+",
         label: "Free+",
@@ -235,19 +241,6 @@ export const pricingGroups: PricingGroup[] = [
     name: "Pro",
     variants: [
       {
-        tier: "Pro 5x",
-        label: "5x",
-        price: "749",
-        usdPrice: "99.99",
-        period: monthly,
-        credits: "61,343",
-        models: allModels,
-        rateLimit: noRateLimit,
-        parallelLimit: noParallelLimit,
-        mediaRate: singleMediaRate,
-        note: creditsFirstNote,
-      },
-      {
         tier: "Pro 10x",
         label: "10x",
         price: "1,499",
@@ -267,6 +260,19 @@ export const pricingGroups: PricingGroup[] = [
         usdPrice: "399.99",
         period: monthly,
         credits: "251,016",
+        models: allModels,
+        rateLimit: noRateLimit,
+        parallelLimit: noParallelLimit,
+        mediaRate: singleMediaRate,
+        note: creditsFirstNote,
+      },
+      {
+        tier: "Pro 25x",
+        label: "25x",
+        price: "3,749",
+        usdPrice: "519.99",
+        period: monthly,
+        credits: "315,478",
         models: allModels,
         rateLimit: noRateLimit,
         parallelLimit: noParallelLimit,

@@ -4,16 +4,20 @@ const OFFLINE_FLAG = "/__offline-state";
 const PRECACHE = [
   "/",
   "/about/",
-  "/beta/",
   "/download/",
   "/faq/",
   "/how-it-works/",
   "/model-list/",
+  "/plans/overview/",
+  "/plans/free/",
+  "/plans/basic/",
+  "/plans/plus/",
+  "/plans/pro/",
+  "/plans/prima/",
   "/pricing/",
   "/privacy/",
+  "/reservation/",
   "/roadmap/",
-  "/scenarios/",
-  "/security/",
   "/terms/",
   "/404.html",
   "/favicon.png",
@@ -72,7 +76,7 @@ self.addEventListener("activate", (event) => {
               ),
             ),
           );
-      })
+      }),
   );
 });
 

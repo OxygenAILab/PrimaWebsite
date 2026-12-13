@@ -2,7 +2,7 @@ import SplitTitle from "./SplitTitle";
 import { useI18n } from "../i18n";
 import type { Localized } from "../data/content";
 
-type LegalSection = { title: Localized; copy: Localized };
+type LegalSection = { title: Localized; copy: Localized; anchor?: string };
 
 /* 两页法务共用一个版式：只有文案不同 */
 function LegalPage({
@@ -35,7 +35,7 @@ function LegalPage({
       <section className="container about-section" aria-label={pick(label)}>
         <div className="card-grid">
           {sections.map((item) => (
-            <article className="card" key={item.title.en}>
+            <article className="card" id={item.anchor} key={item.title.en}>
               <h3>{item.title[locale]}</h3>
               <p>{item.copy[locale]}</p>
             </article>
@@ -107,6 +107,14 @@ const termsSections: LegalSection[] = [
     copy: {
       zh: "早期共创阶段的服务能力、奖励与体验安排可能随阶段调整。如有变更，我们会在相关入口说明。",
       en: "Early-stage service capabilities, rewards, and access arrangements may change by phase. Changes are described at the relevant entry point.",
+    },
+  },
+  {
+    anchor: "minor-protection",
+    title: { zh: "未成年人保护", en: "Minor protection" },
+    copy: {
+      zh: "我们关照青少年身心健康，了解我们的未成年人保护政策。未成年人应在监护人知情和指导下使用相关服务；涉及未成年人的数据处理、删除或投诉可联系 prima@oxygenai.top。",
+      en: "We support young people's wellbeing through our minor protection policy. Minors should use relevant services with guardian awareness and guidance. Data requests or complaints involving minors can be sent to prima@oxygenai.top.",
     },
   },
 ];

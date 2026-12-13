@@ -10,13 +10,17 @@ import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openReservationStore } from "./reservation-store.mjs";
 
 const ACCOUNT_API_VERSION = "2";
 const SESSION_COOKIE = "prima_download_session";
 const FLOW_COOKIE = "prima_download_flow";
 const SESSION_TTL_SECONDS = 60 * 60;
 const FLOW_TTL_SECONDS = 10 * 60;
+const RESERVATION_DURATION_MS = 5 * 24 * 60 * 60 * 1000;
+const RESERVATION_SESSION_TTL_SECONDS = 5 * 24 * 60 * 60;
 const DEFAULT_OPEN_AT = "2026-11-22T20:45:00+08:00";
+const DEFAULT_RESERVATION_OPEN_AT = "2026-12-14T00:00:00+08:00";
 const DEFAULT_ALPHA_ACCOUNTS = [
   ["01ae2e62-92c8-42c5-a09b-1aabfe5b5d8a", "alphatest1@oxygenai.top"],
   ["c2853c9c-844c-4a9e-9e10-3e8fde9003ba", "alphatest2@oxygenai.top"],
@@ -33,10 +37,37 @@ export const RELEASES = [
     id: "windows",
     platform: "windows",
     format: "Launcher EXE",
-    filename: "PrimaLauncher-26.1.0-alpha.4-x64.exe",
-    bytes: 114_252_692,
-    sha256: "c838aabcc99797f97c2caac065d5e1072cdbfcc2bf60989e81b4e2a249638b72",
+    filename: "PrimaLauncher-26.1.0-alpha.3-x64.exe",
+    bytes: 114_251_972,
+    sha256: "eda0b25b451b47dd06988496341ec549c9cb087b214e0e85aba15a52600fc568",
     contentType: "application/vnd.microsoft.portable-executable",
+  },
+  {
+    id: "linux-appimage",
+    platform: "linux",
+    format: "AppImage",
+    filename: "PrimaApp-0.1.0.AppImage",
+    bytes: 555_615_541,
+    sha256: "c40129709a487aa1d11beda8374d926f36b177f2dc870076ef10f97e4f6cc090",
+    contentType: "application/octet-stream",
+  },
+  {
+    id: "linux-deb",
+    platform: "linux",
+    format: "DEB",
+    filename: "primaapp_0.1.0_amd64.deb",
+    bytes: 469_462_332,
+    sha256: "7c8dd4ceb510a068547607f3f2c23dc9450d33a5550c8f79ca289e6c5b8059e1",
+    contentType: "application/vnd.debian.binary-package",
+  },
+  {
+    id: "android",
+    platform: "android",
+    format: "APK",
+    filename: "primaapp-0.1.0-release.apk",
+    bytes: 4_714_041,
+    sha256: "26a0db31e785791d1ce9802e541495011f57de26d8090ca3521b5648b93cd730",
+    contentType: "application/vnd.android.package-archive",
   },
 ];
 
@@ -187,6 +218,12 @@ export function configFromEnv(env = process.env) {
   if (!Number.isFinite(openAt)) {
     throw new Error("PRIMA_DOWNLOAD_OPEN_AT must be an ISO date-time");
   }
+  const reservationOpenAtText =
+    env.PRIMA_RESERVATION_OPEN_AT ?? DEFAULT_RESERVATION_OPEN_AT;
+  const reservationOpenAt = Date.parse(reservationOpenAtText);
+  if (!Number.isFinite(reservationOpenAt)) {
+    throw new Error("PRIMA_RESERVATION_OPEN_AT must be an ISO date-time");
+  }
   const publicUrl = parsePublicUrl(
     env.PRIMA_DOWNLOAD_PUBLIC_URL ?? "https://prima.oxygenai.top",
   );
@@ -228,6 +265,15 @@ export function configFromEnv(env = process.env) {
       : "",
     allowedSubjects: new Set(subjectEmails.keys()),
     subjectEmails,
+    reservationOpenAt,
+    reservationCloseAt: reservationOpenAt + RESERVATION_DURATION_MS,
+    reservationDbPath: resolve(
+      env.PRIMA_RESERVATION_DB_PATH ??
+        "/var/lib/prima-reservation/reservations.sqlite",
+    ),
+    reservationAdminToken: String(
+      env.PRIMA_RESERVATION_ADMIN_TOKEN ?? "",
+    ).trim(),
   };
 }
 
@@ -253,14 +299,28 @@ function releaseView(release, config) {
   };
 }
 
-function sessionFromRequest(request, config, now) {
+function accountSessionFromRequest(request, config, now) {
   const token = cookieValue(request.headers.cookie, SESSION_COOKIE);
   const payload = verifyPayload(token, config.sessionSecret, now);
   if (!payload) return null;
   const subject = String(payload.sub ?? "");
-  const email = config.subjectEmails.get(subject);
-  if (!subject || !email || !config.allowedSubjects.has(subject)) return null;
-  return { ...payload, sub: subject, email };
+  if (!subject) return null;
+  return {
+    ...payload,
+    sub: subject,
+    email: String(payload.email ?? ""),
+    name: String(payload.name ?? ""),
+    accountType: String(payload.accountType ?? ""),
+    csrf: String(payload.csrf ?? ""),
+  };
+}
+
+function sessionFromRequest(request, config, now) {
+  const payload = accountSessionFromRequest(request, config, now);
+  if (!payload) return null;
+  const email = config.subjectEmails.get(payload.sub);
+  if (!email || !config.allowedSubjects.has(payload.sub)) return null;
+  return { ...payload, email };
 }
 
 function flowFromRequest(request, config, now) {
@@ -273,6 +333,25 @@ function accountHeaders(extra = {}) {
     "X-OxygenAccount-API-Version": ACCOUNT_API_VERSION,
     ...extra,
   };
+}
+
+function reservationOpen(config, now) {
+  return now >= config.reservationOpenAt && now < config.reservationCloseAt;
+}
+
+function safeReturnPath(value, fallback = "/download/") {
+  const path = String(value ?? "");
+  return path === "/download/" || path === "/reservation/" ? path : fallback;
+}
+
+function authorizedAdmin(request, config) {
+  if (!config.reservationAdminToken) return false;
+  const header = String(request.headers.authorization ?? "");
+  const actual = header.startsWith("Bearer ") ? header.slice(7) : "";
+  const expected = config.reservationAdminToken;
+  const a = Buffer.from(actual);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 async function exchangeCode(config, fetchImpl, code, verifier) {
@@ -351,13 +430,29 @@ async function readJwks(config, fetchImpl, cache) {
   return body;
 }
 
-function startLogin(request, response, config, now) {
-  if (!isOpenAt(config.openAt, now)) {
-    redirect(response, "/download/?auth_error=not_open");
+function startLogin(request, response, config, now, options = {}) {
+  const kind = options.kind === "reservation" ? "reservation" : "download";
+  const returnTo = safeReturnPath(
+    options.returnTo,
+    kind === "reservation" ? "/reservation/" : "/download/",
+  );
+  const open =
+    kind === "reservation"
+      ? reservationOpen(config, now)
+      : isOpenAt(config.openAt, now);
+  if (!open) {
+    redirect(response, `${returnTo}?auth_error=not_open`);
     return;
   }
-  if (sessionFromRequest(request, config, now)) {
-    redirect(response, "/download/");
+  const accountSession = accountSessionFromRequest(request, config, now);
+  const existing =
+    kind === "reservation"
+      ? accountSession?.kind === "reservation"
+        ? accountSession
+        : null
+      : sessionFromRequest(request, config, now);
+  if (existing) {
+    redirect(response, `${returnTo}?auth=ok`);
     return;
   }
 
@@ -365,7 +460,7 @@ function startLogin(request, response, config, now) {
   const verifier = randomBytes(48).toString("base64url");
   const expiresAt = now + FLOW_TTL_SECONDS * 1000;
   const flow = signPayload(
-    { state, verifier, exp: expiresAt },
+    { state, verifier, kind, returnTo, exp: expiresAt },
     config.sessionSecret,
   );
   const authorize = new URL(`${config.issuer}/oauth2/authorize`);
@@ -395,18 +490,29 @@ function startLogin(request, response, config, now) {
 }
 
 async function finishLogin(request, response, url, config, now, fetchImpl, jwksCache) {
-  if (!isOpenAt(config.openAt, now)) {
-    redirect(response, "/download/?auth_error=not_open");
-    return;
-  }
   const state = url.searchParams.get("state") ?? "";
   const flow = flowFromRequest(request, config, now);
+  const kind = flow?.kind === "reservation" ? "reservation" : "download";
+  const returnTo = safeReturnPath(
+    flow?.returnTo,
+    kind === "reservation" ? "/reservation/" : "/download/",
+  );
   const clearFlow = cookie(FLOW_COOKIE, "", {
     path: "/download/api",
     domain: config.cookieDomain,
     maxAge: 0,
     secure: config.secureCookies,
   });
+  const open =
+    kind === "reservation"
+      ? reservationOpen(config, now)
+      : isOpenAt(config.openAt, now);
+  if (!open) {
+    redirect(response, `${returnTo}?auth_error=not_open`, {
+      "Set-Cookie": clearFlow,
+    });
+    return;
+  }
   if (
     url.searchParams.get("error") ||
     !flow ||
@@ -414,14 +520,14 @@ async function finishLogin(request, response, url, config, now, fetchImpl, jwksC
     flow.state !== state ||
     typeof flow.verifier !== "string"
   ) {
-    redirect(response, "/download/?auth_error=sign_in_failed", {
+    redirect(response, `${returnTo}?auth_error=sign_in_failed`, {
       "Set-Cookie": clearFlow,
     });
     return;
   }
   const code = url.searchParams.get("code");
   if (!code) {
-    redirect(response, "/download/?auth_error=sign_in_failed", {
+    redirect(response, `${returnTo}?auth_error=sign_in_failed`, {
       "Set-Cookie": clearFlow,
     });
     return;
@@ -441,47 +547,57 @@ async function finishLogin(request, response, url, config, now, fetchImpl, jwksC
     );
     const account = await readUser(config, fetchImpl, tokens.accessToken);
     const subject = String(claims.sub || account.sub || "");
-    const email = config.subjectEmails.get(subject) ?? "";
+    const email = config.subjectEmails.get(subject) || account.email;
     const accountType = String(claims.account_type || account.accountType);
     const emailVerified =
       claims.email_verified === true || account.emailVerified === true;
-    if (
-      !emailVerified ||
-      accountType !== "user" ||
-      !subject ||
-      !config.allowedSubjects.has(subject)
-    ) {
+    const eligible =
+      emailVerified &&
+      accountType === "user" &&
+      Boolean(subject) &&
+      (kind === "reservation" || config.allowedSubjects.has(subject));
+    if (!eligible) {
       console.error(
         JSON.stringify({
           level: "warn",
-          event: "download_gate_denied",
+          event:
+            kind === "reservation"
+              ? "reservation_auth_denied"
+              : "download_gate_denied",
           subject_present: Boolean(subject),
           email_verified: emailVerified,
           account_type: accountType || "missing",
           allowlisted: config.allowedSubjects.has(subject),
         }),
       );
-      redirect(response, "/download/?auth_error=not_eligible", {
+      redirect(response, `${returnTo}?auth_error=not_eligible`, {
         "Set-Cookie": clearFlow,
       });
       return;
     }
+    const ttl =
+      kind === "reservation"
+        ? RESERVATION_SESSION_TTL_SECONDS
+        : SESSION_TTL_SECONDS;
     const session = signPayload(
       {
         sub: subject,
         email,
         name: account.name,
-        exp: now + SESSION_TTL_SECONDS * 1000,
+        accountType,
+        kind,
+        csrf: randomBytes(18).toString("base64url"),
+        exp: now + ttl * 1000,
       },
       config.sessionSecret,
     );
-    redirect(response, "/download/?auth=ok", {
+    redirect(response, `${returnTo}?auth=ok`, {
       "Set-Cookie": [
         clearFlow,
         cookie(SESSION_COOKIE, session, {
           path: "/",
           domain: config.cookieDomain,
-          maxAge: SESSION_TTL_SECONDS,
+          maxAge: ttl,
           secure: config.secureCookies,
         }),
       ],
@@ -490,11 +606,14 @@ async function finishLogin(request, response, url, config, now, fetchImpl, jwksC
     console.error(
       JSON.stringify({
         level: "error",
-        event: "download_gate_oauth_failed",
+        event:
+          kind === "reservation"
+            ? "reservation_oauth_failed"
+            : "download_gate_oauth_failed",
         message: error instanceof Error ? error.message : String(error),
       }),
     );
-    redirect(response, "/download/?auth_error=service_unavailable", {
+    redirect(response, `${returnTo}?auth_error=service_unavailable`, {
       "Set-Cookie": clearFlow,
     });
   }
@@ -588,8 +707,12 @@ export function createDownloadGate(options) {
   const now = options.now ?? (() => Date.now());
   const fetchImpl = options.fetch ?? fetch;
   const jwksCache = { value: null };
+  const ownsReservationStore = !options.reservationStore;
+  const reservationStore =
+    options.reservationStore ??
+    openReservationStore(config.reservationDbPath ?? ":memory:");
 
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     const observed = now();
     const url = new URL(
       request.url ?? "/",
@@ -601,7 +724,141 @@ export function createDownloadGate(options) {
       json(response, 200, {
         ok: true,
         open: isOpenAt(config.openAt, observed),
+        reservation_open: reservationOpen(config, observed),
+        reservation_count: reservationStore.count(),
         releases: releases.length,
+      });
+      return;
+    }
+
+    if (url.pathname === "/reservation/api/status" && method === "GET") {
+      const accountSession = accountSessionFromRequest(request, config, observed);
+      const session =
+        accountSession?.kind === "reservation" ? accountSession : null;
+      const reservation = session
+        ? reservationStore.get(session.sub)
+        : null;
+      json(response, 200, {
+        open: reservationOpen(config, observed),
+        open_at: new Date(config.reservationOpenAt).toISOString(),
+        close_at: new Date(config.reservationCloseAt).toISOString(),
+        server_time: new Date(observed).toISOString(),
+        duration_days: 5,
+        count: reservationStore.count(),
+        signed_in: Boolean(session),
+        account: session
+          ? {
+              name: session.name,
+              email: session.email,
+              subject: session.sub,
+            }
+          : null,
+        reserved: Boolean(reservation),
+        reserved_at: reservation?.reserved_at ?? null,
+        csrf: session?.csrf ?? null,
+        login_path:
+          reservationOpen(config, observed) && !session
+            ? "/reservation/api/auth/start"
+            : null,
+      });
+      return;
+    }
+
+    if (url.pathname === "/reservation/api/auth/start" && method === "GET") {
+      startLogin(request, response, config, observed, {
+        kind: "reservation",
+        returnTo: "/reservation/",
+      });
+      return;
+    }
+
+    if (url.pathname === "/reservation/api/reserve" && method === "POST") {
+      if (!reservationOpen(config, observed)) {
+        const closed = observed >= config.reservationCloseAt;
+        json(response, closed ? 410 : 403, {
+          error: closed ? "reservation_closed" : "reservation_not_open",
+          open_at: new Date(config.reservationOpenAt).toISOString(),
+          close_at: new Date(config.reservationCloseAt).toISOString(),
+          server_time: new Date(observed).toISOString(),
+        });
+        return;
+      }
+      const accountSession = accountSessionFromRequest(request, config, observed);
+      const session =
+        accountSession?.kind === "reservation" ? accountSession : null;
+      if (!session) {
+        json(response, 401, {
+          error: "sign_in_required",
+          login_path: "/reservation/api/auth/start",
+        });
+        return;
+      }
+      const csrf = String(request.headers["x-prima-csrf"] ?? "");
+      const expected = session.csrf;
+      const csrfValid =
+        csrf.length > 0 &&
+        csrf.length === expected.length &&
+        timingSafeEqual(Buffer.from(csrf), Buffer.from(expected));
+      if (!csrfValid) {
+        json(response, 403, { error: "invalid_csrf" });
+        return;
+      }
+      const result = reservationStore.reserve(
+        {
+          subject: session.sub,
+          email: session.email,
+          name: session.name,
+          accountType: session.accountType || "user",
+        },
+        observed,
+      );
+      console.log(
+        JSON.stringify({
+          level: "info",
+          event: result.inserted
+            ? "reservation_created"
+            : "reservation_replayed",
+          subject: session.sub,
+          count: reservationStore.count(),
+        }),
+      );
+      json(response, 200, {
+        ok: true,
+        already_reserved: !result.inserted,
+        count: reservationStore.count(),
+        reserved_at: result.reservation?.reserved_at ?? null,
+      });
+      return;
+    }
+
+    if (url.pathname === "/reservation/api/admin/list" && method === "GET") {
+      if (!authorizedAdmin(request, config)) {
+        json(response, 401, { error: "unauthorized" });
+        return;
+      }
+      const limit = Number(url.searchParams.get("limit") ?? "1000");
+      const accounts = reservationStore.list(limit);
+      json(response, 200, {
+        count: reservationStore.count(),
+        accounts: accounts.map((account) => ({
+          subject: account.subject,
+          email: account.email,
+          name: account.display_name,
+          account_type: account.account_type,
+          reserved_at: account.reserved_at,
+        })),
+      });
+      return;
+    }
+
+    if (url.pathname === "/reservation/api/auth/logout" && method === "POST") {
+      redirect(response, "/reservation/", {
+        "Set-Cookie": cookie(SESSION_COOKIE, "", {
+          path: "/",
+          domain: config.cookieDomain,
+          maxAge: 0,
+          secure: config.secureCookies,
+        }),
       });
       return;
     }
@@ -620,7 +877,7 @@ export function createDownloadGate(options) {
           ? { email: session.email, name: session.name ?? "" }
           : null,
         login_path: open && !session ? "/download/api/auth/start" : null,
-        releases: authorized
+        releases: open
           ? releases.map((release) => releaseView(release, config))
           : [],
       });
@@ -658,8 +915,7 @@ export function createDownloadGate(options) {
     }
 
     if (url.pathname === "/download/api/auth/verify" && method === "GET") {
-      const session = sessionFromRequest(request, config, observed);
-      if (session && isOpenAt(config.openAt, observed)) {
+      if (isOpenAt(config.openAt, observed)) {
         response.writeHead(204, { "Cache-Control": "no-store" });
         response.end();
       } else {
@@ -673,8 +929,7 @@ export function createDownloadGate(options) {
       url.pathname,
     );
     if (fileMatch && (method === "GET" || method === "HEAD")) {
-      const session = sessionFromRequest(request, config, observed);
-      if (!session || !isOpenAt(config.openAt, observed)) {
+      if (!isOpenAt(config.openAt, observed)) {
         json(response, 401, { error: "unauthorized" });
         return;
       }
@@ -691,6 +946,10 @@ export function createDownloadGate(options) {
       json(response, 404, { error: "not_found" });
       return;
     }
+    if (url.pathname.startsWith("/reservation/api/")) {
+      json(response, 404, { error: "not_found" });
+      return;
+    }
 
     if ((method === "GET" || method === "HEAD") && serveStatic(response, config, url.pathname)) {
       return;
@@ -698,9 +957,14 @@ export function createDownloadGate(options) {
 
     json(response, 404, { error: "not_found" });
   });
+  if (ownsReservationStore) {
+    server.on("close", () => reservationStore.close());
+  }
+  return server;
 }
 
 function main() {
+  process.umask(0o077);
   const config = configFromEnv();
   const server = createDownloadGate({ config });
   const port = Number(process.env.PRIMA_DOWNLOAD_PORT ?? "8091");

@@ -14,6 +14,7 @@ import {
   signPayload,
   verifyPayload,
 } from "./download-gate.mjs";
+import { openReservationStore } from "./reservation-store.mjs";
 
 function listen(server) {
   return new Promise((resolve, reject) => {
@@ -36,11 +37,11 @@ test("range parsing accepts bounded, open, and suffix ranges", () => {
 
 test("the Windows download is the published PrimaLauncher alpha", () => {
   const windows = RELEASES.find((release) => release.id === "windows");
-  assert.equal(windows.filename, "PrimaLauncher-26.1.0-alpha.4-x64.exe");
-  assert.equal(windows.bytes, 114_252_692);
+  assert.equal(windows.filename, "PrimaLauncher-26.1.0-alpha.3-x64.exe");
+  assert.equal(windows.bytes, 114_251_972);
   assert.equal(
     windows.sha256,
-    "c838aabcc99797f97c2caac065d5e1072cdbfcc2bf60989e81b4e2a249638b72",
+    "eda0b25b451b47dd06988496341ec549c9cb087b214e0e85aba15a52600fc568",
   );
 });
 
@@ -58,7 +59,7 @@ test("opening time is inclusive and based on the supplied clock", () => {
   assert.equal(isOpenAt(openAt, openAt), true);
 });
 
-test("OAuth callback issues a scoped session and streams whitelisted bytes", async () => {
+test("open gate serves public files and scoped sessions", async () => {
   const fileRoot = mkdtempSync(join(tmpdir(), "prima-download-gate-"));
   for (const release of RELEASES) {
     writeFileSync(join(fileRoot, release.filename), "download-test-bytes");
@@ -148,6 +149,22 @@ test("OAuth callback issues a scoped session and streams whitelisted bytes", asy
   const base = `http://127.0.0.1:${gatePort}`;
 
   try {
+    const publicStatus = await fetch(`${base}/download/api/status`).then((response) =>
+      response.json(),
+    );
+    assert.equal(publicStatus.authorized, false);
+    assert.equal(publicStatus.releases.length, fixture.length);
+
+    const publicVerify = await fetch(`${base}/download/api/auth/verify`);
+    assert.equal(publicVerify.status, 204);
+
+    const publicDownload = await fetch(
+      `${base}/download/api/files/windows`,
+      { headers: { range: "bytes=0-3" } },
+    );
+    assert.equal(publicDownload.status, 206);
+    assert.equal(await publicDownload.text(), "down");
+
     const start = await fetch(`${base}/download/api/auth/start`, {
       redirect: "manual",
     });
@@ -213,6 +230,178 @@ test("closed gate does not start a login flow", async () => {
     );
     assert.equal(response.status, 303);
     assert.match(response.headers.get("location"), /auth_error=not_open/);
+  } finally {
+    await close(gate);
+  }
+});
+
+test("reservation API requires a signed account, stores unique subjects, and exposes an admin list", async () => {
+  const now = Date.parse("2026-12-14T00:00:01+08:00");
+  const openAt = Date.parse("2026-12-14T00:00:00+08:00");
+  const secret = "r".repeat(48);
+  const config = {
+    openAt: Date.parse("2026-11-22T20:45:00+08:00"),
+    publicUrl: "http://127.0.0.1:1",
+    issuer: "http://127.0.0.1:2",
+    clientId: "oa_test",
+    scopes: "openid profile email",
+    sessionSecret: secret,
+    cookieDomain: "",
+    secureCookies: false,
+    fileRoot: tmpdir(),
+    staticDir: "",
+    allowedSubjects: new Set(),
+    subjectEmails: new Map(),
+    releases: [],
+    reservationOpenAt: openAt,
+    reservationCloseAt: openAt + 5 * 24 * 60 * 60 * 1000,
+    reservationAdminToken: "admin-secret",
+  };
+  const reservationStore = openReservationStore(":memory:");
+  const gate = createDownloadGate({
+    config,
+    now: () => now,
+    reservationStore,
+  });
+  const port = await listen(gate);
+  const base = `http://127.0.0.1:${port}`;
+  const session = signPayload(
+    {
+      sub: "reservation-subject",
+      email: "",
+      name: "Reservation User",
+      accountType: "user",
+      kind: "reservation",
+      csrf: "csrf-token",
+      exp: now + 60_000,
+    },
+    secret,
+  );
+  const cookieHeader = `prima_download_session=${session}`;
+  const downloadSession = signPayload(
+    {
+      sub: "reservation-subject",
+      email: "alpha@oxygenai.top",
+      name: "Download Session",
+      kind: "download",
+      exp: now + 60_000,
+    },
+    secret,
+  );
+
+  try {
+    const anonymous = await fetch(`${base}/reservation/api/status`).then((response) =>
+      response.json(),
+    );
+    assert.equal(anonymous.open, true);
+    assert.equal(anonymous.count, 0);
+    assert.equal(anonymous.signed_in, false);
+    assert.equal(anonymous.login_path, "/reservation/api/auth/start");
+
+    const downloadOnly = await fetch(`${base}/reservation/api/status`, {
+      headers: {
+        cookie: `prima_download_session=${downloadSession}`,
+      },
+    }).then((response) => response.json());
+    assert.equal(downloadOnly.signed_in, false);
+
+    const start = await fetch(`${base}/reservation/api/auth/start`, {
+      redirect: "manual",
+    });
+    assert.equal(start.status, 303);
+    assert.match(
+      start.headers.get("location"),
+      /\/oauth2\/authorize\?/,
+    );
+    assert.match(start.headers.get("set-cookie"), /prima_download_flow=/);
+
+    const unauthorized = await fetch(`${base}/reservation/api/reserve`, {
+      method: "POST",
+      headers: {
+        "x-prima-csrf": "csrf-token",
+      },
+    });
+    assert.equal(unauthorized.status, 401);
+
+    const reserved = await fetch(`${base}/reservation/api/reserve`, {
+      method: "POST",
+      headers: {
+        cookie: cookieHeader,
+        "x-prima-csrf": "csrf-token",
+      },
+    }).then((response) => response.json());
+    assert.equal(reserved.count, 1);
+    assert.equal(reserved.already_reserved, false);
+
+    const duplicate = await fetch(`${base}/reservation/api/reserve`, {
+      method: "POST",
+      headers: {
+        cookie: cookieHeader,
+        "x-prima-csrf": "csrf-token",
+      },
+    }).then((response) => response.json());
+    assert.equal(duplicate.count, 1);
+    assert.equal(duplicate.already_reserved, true);
+
+    const status = await fetch(`${base}/reservation/api/status`, {
+      headers: { cookie: cookieHeader },
+    }).then((response) => response.json());
+    assert.equal(status.signed_in, true);
+    assert.equal(status.reserved, true);
+    assert.equal(status.count, 1);
+    assert.equal(status.account.name, "Reservation User");
+
+    const admin = await fetch(`${base}/reservation/api/admin/list`, {
+      headers: { authorization: "Bearer admin-secret" },
+    }).then((response) => response.json());
+    assert.equal(admin.count, 1);
+    assert.equal(admin.accounts[0].subject, "reservation-subject");
+    assert.equal(admin.accounts[0].name, "Reservation User");
+  } finally {
+    await close(gate);
+    reservationStore.close();
+  }
+});
+
+test("reservation API rejects requests outside the five-day window", async () => {
+  const reservationOpenAt = Date.parse("2026-12-14T00:00:00+08:00");
+  let observed = reservationOpenAt - 1;
+  const config = {
+    openAt: Date.parse("2026-11-22T20:45:00+08:00"),
+    publicUrl: "http://127.0.0.1:1",
+    issuer: "http://127.0.0.1:2",
+    clientId: "oa_test",
+    scopes: "openid profile email",
+    sessionSecret: "r".repeat(48),
+    cookieDomain: "",
+    secureCookies: false,
+    fileRoot: tmpdir(),
+    staticDir: "",
+    allowedSubjects: new Set(),
+    subjectEmails: new Map(),
+    releases: [],
+    reservationOpenAt,
+    reservationCloseAt: reservationOpenAt + 5 * 24 * 60 * 60 * 1000,
+    reservationDbPath: ":memory:",
+    reservationAdminToken: "",
+  };
+  const gate = createDownloadGate({
+    config,
+    now: () => observed,
+  });
+  const port = await listen(gate);
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    const early = await fetch(`${base}/reservation/api/reserve`, {
+      method: "POST",
+    });
+    assert.equal(early.status, 403);
+
+    observed = config.reservationCloseAt;
+    const late = await fetch(`${base}/reservation/api/reserve`, {
+      method: "POST",
+    });
+    assert.equal(late.status, 410);
   } finally {
     await close(gate);
   }

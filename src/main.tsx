@@ -5,16 +5,12 @@ import "@fontsource/lora/400.css";
 import "@fontsource/lora/500.css";
 import App from "./App";
 import PageApp, { type PrimaPage } from "./PageApp";
-import BetaSection from "./components/Beta";
-import About from "./components/About";
-import HowItWorks from "./components/HowItWorks";
-import Scenarios from "./components/Scenarios";
-import Roadmap from "./components/Roadmap";
+import Reservation from "./components/Reservation";
 import Pricing from "./components/Pricing";
 import ModelList from "./components/ModelList";
-import Security from "./components/Security";
 import Download from "./components/Download";
 import { Privacy, Terms } from "./components/Legal";
+import PlanDetail from "./components/PlanDetail";
 import { I18nProvider } from "./i18n";
 import OfflineBanner from "./components/OfflineBanner";
 import "./site.css";
@@ -39,17 +35,18 @@ const pageId = (document.body.dataset.page ?? "home") as PrimaPage;
 
 /* 首页由 App 自带完整版式，其余子页共用 PageApp 外壳 */
 const pageMap: Partial<Record<PrimaPage, React.ReactNode>> = {
-  beta: <BetaSection />,
-  about: <About />,
-  "how-it-works": <HowItWorks />,
-  scenarios: <Scenarios />,
-  roadmap: <Roadmap />,
+  reservation: <Reservation />,
   pricing: <Pricing />,
   "model-list": <ModelList />,
-  security: <Security />,
   download: <Download />,
   privacy: <Privacy />,
   terms: <Terms />,
+  "plan-overview": <Pricing />,
+  "plan-free": <PlanDetail plan="free" />,
+  "plan-basic": <PlanDetail plan="basic" />,
+  "plan-plus": <PlanDetail plan="plus" />,
+  "plan-pro": <PlanDetail plan="pro" />,
+  "plan-prima": <PlanDetail plan="prima" />,
 };
 
 const page = pageMap[pageId];

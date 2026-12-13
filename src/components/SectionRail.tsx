@@ -3,11 +3,11 @@ import { useI18n } from "../i18n";
 import type { Localized } from "../data/content";
 
 const railItems: Array<{ id: string; label: Localized }> = [
-  { id: "product", label: { zh: "痛点", en: "Pain points" } },
-  { id: "capabilities", label: { zh: "能力", en: "Capabilities" } },
-  { id: "scenarios", label: { zh: "场景", en: "Scenarios" } },
-  { id: "stage", label: { zh: "阶段", en: "Stage" } },
-  { id: "models", label: { zh: "模型", en: "Models" } },
+  { id: "product", label: { zh: "应用", en: "Use cases" } },
+  { id: "pricing-cta", label: { zh: "套餐", en: "Plans" } },
+  { id: "safety", label: { zh: "安全", en: "Safety" } },
+  { id: "reservation", label: { zh: "公测", en: "Beta" } },
+  { id: "inspiration", label: { zh: "灵感", en: "Inspiration" } },
 ];
 
 export default function SectionRail() {

@@ -8,17 +8,18 @@ import SectionRail from "./components/SectionRail";
 
 export type PrimaPage =
   | "home"
-  | "beta"
-  | "about"
-  | "how-it-works"
-  | "scenarios"
-  | "roadmap"
+  | "reservation"
   | "pricing"
   | "model-list"
-  | "security"
   | "download"
   | "privacy"
-  | "terms";
+  | "terms"
+  | "plan-overview"
+  | "plan-free"
+  | "plan-basic"
+  | "plan-plus"
+  | "plan-pro"
+  | "plan-prima";
 
 export default function PageApp({
   active,

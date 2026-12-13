@@ -1,65 +1,107 @@
-import { siteConfig } from "../config";
+import { useEffect, useRef, useState } from "react";
 import { PhraseTitle } from "./SplitTitle";
 import { useI18n } from "../i18n";
 import HeroArtwork from "./HeroArtwork";
-import { capabilities, painPoints, scenarios, type Localized } from "../data/content";
-import { ContinuityArtwork, ResearchArtwork } from "./SectionArtwork";
+import InspirationArtwork, { type InspirationArtworkKind } from "./InspirationArtwork";
+import type { Localized } from "../data/content";
 
-const updates: Array<{ date: string; tag: Localized; title: Localized; copy: Localized; href: string; external: boolean }> = [
+const inspirations: Array<{ title: Localized; copy: Localized; artwork: InspirationArtworkKind; href: string }> = [
   {
-    date: "2026.09",
-    tag: { zh: "定价", en: "Pricing" },
-    title: { zh: "三条产品线，十四个档位公开", en: "Three product lines and fourteen plans published" },
+    title: { zh: "从提纲写到长文", en: "From outline to long-form draft" },
     copy: {
-      zh: "SparkPlan 覆盖个人验证，PrimaPlan 服务团队长任务，Credit+ 提供灵活加购。",
-      en: "SparkPlan covers individual validation, PrimaPlan supports team-scale long tasks, and Credit+ adds flexible credits.",
+      zh: "让术语、语气和每一轮修订意图持续留在同一份工作记忆里。",
+      en: "Keep terminology, voice, and every revision intent in one working memory.",
     },
-    href: "./pricing/",
-    external: false,
+    artwork: "writing",
+    href: "/plans/plus/",
   },
   {
-    date: "2026.09",
-    tag: { zh: "研究", en: "Research" },
-    title: { zh: "模型研究边界更新", en: "Model research boundaries updated" },
+    title: { zh: "跨文件完成一次修改", en: "Carry one change across files" },
     copy: {
-      zh: "Oxygen AI 公开三条基础路线的目标与阶段；完整机制仍留在论文与发布说明之后。",
-      en: "Oxygen AI has published the goals and phases of three research routes; mechanisms remain for later publications.",
+      zh: "在编辑、调试与验证之间保留约束、失败原因和已经确认的事实。",
+      en: "Preserve constraints, failure causes, and confirmed facts across edits, debugging, and verification.",
     },
-    href: "https://oxygenai.top/progress/",
-    external: true,
+    artwork: "code",
+    href: "/plans/pro/",
   },
   {
-    date: "2026.09",
-    tag: { zh: "共创", en: "Co-creation" },
-    title: { zh: "Beta 调研持续进行", en: "Beta research continues" },
+    title: { zh: "让研究持续可查", en: "Keep research traceable" },
     copy: {
-      zh: "我们继续寻找真实长任务场景，尤其是多文件协作、数据链路和长文档工作中的断点。",
-      en: "We are looking for real long-task cases, especially breaks in multi-file work, data pipelines, and long documents.",
+      zh: "把资料、判断与引用关系组织成可以继续推进的项目上下文。",
+      en: "Organize sources, decisions, and citations into project context that can keep moving.",
     },
-    href: "./beta/",
-    external: false,
+    artwork: "research",
+    href: "/plans/prima/",
+  },
+];
+
+const useCases: Array<{ title: Localized; copy: Localized }> = [
+  {
+    title: { zh: "写作", en: "Writing" },
+    copy: {
+      zh: "从提纲、资料到长文档，保留术语、语气、受众与每一轮修订意图。",
+      en: "Move from outline and source material to long-form drafts while preserving terminology, voice, audience, and revision intent.",
+    },
+  },
+  {
+    title: { zh: "图像", en: "Image" },
+    copy: {
+      zh: "把视觉参考、审稿意见与系列产出放进同一条创作上下文，减少风格漂移。",
+      en: "Keep visual references, review notes, and a series of outputs in one creative context to reduce style drift.",
+    },
+  },
+  {
+    title: { zh: "视频", en: "Video" },
+    copy: {
+      zh: "让脚本、镜头、素材与版本意见贯穿长流程，后续修改仍能看到先前决定。",
+      en: "Carry scripts, shots, assets, and version notes through a long production flow so later changes retain earlier decisions.",
+    },
+  },
+  {
+    title: { zh: "工作", en: "Work" },
+    copy: {
+      zh: "把会议、邮件、文件与待办组织成可以继续推进的工作记忆。",
+      en: "Organize meetings, messages, files, and action items into working memory that can keep moving.",
+    },
+  },
+  {
+    title: { zh: "编程", en: "Code" },
+    copy: {
+      zh: "在多文件修改、调试与验证之间保留约束、失败原因和已经确认的事实。",
+      en: "Maintain constraints, failure causes, and confirmed facts across multi-file edits, debugging, and verification.",
+    },
+  },
+  {
+    title: { zh: "协作", en: "Collaboration" },
+    copy: {
+      zh: "让同一项目里的分工、依赖关系与关键决策持续可见，减少重复解释。",
+      en: "Keep ownership, dependencies, and key decisions visible across one project to reduce repeated explanation.",
+    },
   },
 ];
 
 export function Hero() {
-  const { locale, pick, t } = useI18n();
+  const { locale, t } = useI18n();
 
   return (
-    <section className="hero" aria-labelledby="hero-title">
+    <section className="hero hero-centered" aria-labelledby="hero-title">
       <HeroArtwork />
       <div className="container">
-        <div className="hero-inner">
-          <div className="hero-meta">
-            <p className="eyebrow">{t("prima.slogan")}</p>
-            <p className="stage-pill">{siteConfig.betaStatus[locale]}</p>
-          </div>
-          <h1 id="hero-title">{pick({ zh: "长任务不跑偏，少返工。", en: "Long tasks stay aligned. Less rework." })}</h1>
-          <p className="hero-sub">
-            {pick({ zh: "Prima 把多文件编程、数据分析与长文档写作里的约束、决策和失败教训组织成连续的工作记忆。", en: "Prima organizes constraints, decisions, and lessons from multi-file coding, data analysis, and long-document work into continuous working memory." })}
-          </p>
+        <div className="hero-inner hero-inner-centered">
+          <h1 id="hero-title">
+            {locale === "zh" ? (
+              <>
+                <span className="hero-title-line">现在，你可以在</span>
+                <span className="hero-title-line">同一个平台内进行</span>
+                <span className="hero-title-line">聊天、工作和编程。</span>
+              </>
+            ) : (
+              "Now you can chat, work, and code on one platform."
+            )}
+          </h1>
           <div className="hero-actions">
-            <a className="button primary" href="./beta/">{t("cta.joinBeta")}</a>
-            <a className="button ghost" href="#product">{pick({ zh: "了解产品方向", en: "Product direction" })}</a>
+            <a className="button primary" href="./reservation/">{t("cta.reserveBeta")}</a>
+            <a className="button ghost" href="./download/">{t("cta.downloadApp")}</a>
           </div>
         </div>
       </div>
@@ -69,110 +111,109 @@ export function Hero() {
 
 export function Product() {
   const { locale, pick } = useI18n();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canGoBack, setCanGoBack] = useState(false);
+  const [canGoForward, setCanGoForward] = useState(true);
+
+  const syncNavigation = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    setCanGoBack(track.scrollLeft > 4);
+    setCanGoForward(track.scrollLeft + track.clientWidth < track.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    syncNavigation();
+    const observer = new ResizeObserver(syncNavigation);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, []);
+
+  const move = (direction: -1 | 1) => {
+    const track = trackRef.current;
+    const card = track?.querySelector<HTMLElement>(".use-case-card");
+    if (!track || !card) return;
+    const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+    const distance = card.getBoundingClientRect().width + gap;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollBy({
+      left: direction * distance,
+      behavior: reduced ? "auto" : "smooth",
+    });
+  };
 
   return (
-    <section className="section" id="product" aria-labelledby="product-title">
+    <section className="section use-cases-section" id="product" aria-labelledby="product-title">
       <div className="container">
-        <div className="section-head reveal">
-          <p className="eyebrow">{pick({ zh: "痛点", en: "Pain points" })}</p>
-          <PhraseTitle id="product-title" title={{ zh: "AI Agent 的问题，不只是不够聪明。", en: "AI agents are not just insufficiently smart." }} />
+        <div className="use-cases-heading reveal" data-reveal-at-half>
+          <p className="eyebrow">{pick({ zh: "跨场景的连续工作", en: "Continuous work across surfaces" })}</p>
+          <h2 id="product-title">
+            {pick({
+              zh: "将 Prima 运用于工作、生活及一切所需之处。",
+              en: "Use Prima for work, life, and everything in between.",
+            })}
+          </h2>
           <p className="section-copy">
-            {pick({ zh: "真实工作里，上下文持续存在，决策也会累积。一个好的 Agent 需要理解这些连续性。", en: "In real work, context persists and decisions accumulate. A useful agent has to understand that continuity." })}
+            {pick({
+              zh: "任务会从一个入口开始，在多个场景里继续。Prima 让上下文、选择与已确认的结果随任务一起流动。",
+              en: "A task begins at one entry point and continues across contexts. Prima carries its context, choices, and confirmed results forward.",
+            })}
           </p>
-        </div>
-        <div className="card-grid reveal">
-          {painPoints.map((item) => (
-            <article className="card" key={item.title.en}>
-              <h3>{item.title[locale]}</h3>
-              <p>{item.copy[locale]}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function Capabilities() {
-  const { locale, pick } = useI18n();
-
-  return (
-    <section className="section" id="capabilities" aria-labelledby="capabilities-title">
-      <div className="container">
-        <div className="split reveal">
-          <div className="split-copy">
-            <p className="eyebrow">{pick({ zh: "核心能力", en: "Core capabilities" })}</p>
-            <h2 id="capabilities-title">{pick({ zh: "四条正在打磨的方向", en: "Four directions in active development" })}</h2>
-            <p className="lead">
-              {pick({ zh: "四条方向都在打磨中，好不好用，由第一批用户说了算。", en: "All four are being refined; the first users will judge whether they work." })}
-            </p>
+          <div className="use-case-controls" aria-label={pick({ zh: "横向浏览应用场景", en: "Browse use cases horizontally" })}>
+            <button
+              type="button"
+              className="use-case-arrow"
+              aria-label={pick({ zh: "上一组场景", en: "Previous use cases" })}
+              onClick={() => move(-1)}
+              disabled={!canGoBack}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="use-case-arrow"
+              aria-label={pick({ zh: "下一组场景", en: "Next use cases" })}
+              onClick={() => move(1)}
+              disabled={!canGoForward}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
           </div>
-          <ContinuityArtwork />
-        </div>
-        <div className="card-grid reveal">
-          {capabilities.map((item) => (
-            <article className="card" key={item.title.en}>
-              <p className="tag mint">{item.status[locale]}</p>
-              <h3>{item.title[locale]}</h3>
-              <p>{item.copy[locale]}</p>
-            </article>
-          ))}
         </div>
       </div>
-    </section>
-  );
-}
-
-export function Scenarios() {
-  const { locale, pick } = useI18n();
-
-  return (
-    <section className="section" id="scenarios" aria-labelledby="scenarios-title">
-      <div className="container">
-        <div className="section-head reveal">
-          <p className="eyebrow">{pick({ zh: "首发场景", en: "Launch scenarios" })}</p>
-          <PhraseTitle id="scenarios-title" title={{ zh: "先服务长任务，而不是所有任务。", en: "Serve long tasks first, not every task." }} />
-        </div>
-        <div className="card-grid reveal">
-          {scenarios.map((item) => (
-            <article className="card" key={item.title.en}>
-              <h3>{item.title[locale]}</h3>
-              <p>{item.copy[locale]}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function Updates() {
-  const { locale, pick } = useI18n();
-
-  return (
-    <section className="section" id="updates" aria-labelledby="updates-title">
-      <div className="container">
-        <div className="section-head reveal">
-          <p className="eyebrow">{pick({ zh: "最新动态", en: "Updates" })}</p>
-          <h2 id="updates-title">{pick({ zh: "进展不靠形容词。", en: "Progress needs evidence." })}</h2>
-          <p className="section-copy">
-            {pick({ zh: "每一轮更新都指向一个可检查的页面、阶段或调研入口。", en: "Each update points to a checkable page, phase, or research entry point." })}
-          </p>
-        </div>
-        <div className="card-grid reveal">
-          {updates.map((item) => (
-            <article className="card update-card" key={item.title.en}>
-              <div className="news-meta">
-                <span className="news-date">{item.date}</span>
-                <span className="tag gray">{item.tag[locale]}</span>
+      <div className="container use-case-carousel">
+        <div
+          ref={trackRef}
+          className="use-case-track reveal"
+          data-reveal-at-half
+          tabIndex={0}
+          aria-label={pick({ zh: "应用场景横向列表，可使用左右方向键浏览", en: "Use case list. Use the left and right arrow keys to browse." })}
+          onScroll={syncNavigation}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              move(-1);
+            }
+            if (event.key === "ArrowRight") {
+              event.preventDefault();
+              move(1);
+            }
+          }}
+        >
+          {useCases.map((item, index) => (
+            <article className="use-case-card" key={item.title.en}>
+              <div className="use-case-copy">
+                <span className="use-case-index">{String(index + 1).padStart(2, "0")}</span>
+                <h3>{item.title[locale]}</h3>
+                <p>{item.copy[locale]}</p>
               </div>
-              <h3>{item.title[locale]}</h3>
-              <p>{item.copy[locale]}</p>
-              {item.external ? (
-                <a className="text-link" href={item.href} target="_blank" rel="noopener noreferrer">{pick({ zh: "查看详情", en: "View details" })}&nbsp;&rarr;</a>
-              ) : (
-                <a className="text-link" href={item.href}>{pick({ zh: "查看详情", en: "View details" })}&nbsp;&rarr;</a>
-              )}
+              <div className="use-case-media" aria-hidden="true" />
             </article>
           ))}
         </div>
@@ -181,62 +222,131 @@ export function Updates() {
   );
 }
 
-export function StageAndBeta() {
-  const { pick, t } = useI18n();
-
-  return (
-    <>
-      <section className="section" id="stage" aria-labelledby="stage-title">
-        <div className="container reveal">
-          <p className="eyebrow">{pick({ zh: "产品阶段与共创", en: "Stage and co-creation" })}</p>
-          <PhraseTitle id="stage-title" title={{ zh: "我们正在打磨第一版，也想先听你说。", en: "We are shaping the first version and want to hear from you." }} />
-          <p className="section-copy">
-            {pick({ zh: "Prima 还没有开放注册。我们先从真实现场开始：识别任务在哪里断裂、决策在哪里丢失，再决定第一版最该守住哪些秩序。", en: "Prima is not open for registration yet. We start in the field: identify where tasks break and decisions are lost, then decide what the first version must protect." })}
-          </p>
-        </div>
-      </section>
-      <section className="cta-section" id="beta" aria-labelledby="beta-title">
-        <div className="container reveal">
-          <p className="eyebrow">{pick({ zh: "Beta 调研", en: "Beta research" })}</p>
-          <PhraseTitle id="beta-title" title={{ zh: "现在参与，影响第一版", en: "Join now and shape the first version" }} />
-          <p className="section-copy">
-            {pick({ zh: "问卷约需 5 分钟，覆盖你的使用习惯、真实痛点、部署偏好和服务期待，同时作为 Beta 用户筛选参考。入选用户有机会提前体验产品。", en: "The survey takes about five minutes and covers usage habits, real pain points, deployment preferences, and service expectations. Responses also inform early access." })}
-          </p>
-          <ul className="benefit-list">
-            <li>{pick({ zh: "入选用户有机会提前体验产品，体验周期以活动规则为准。", en: "Selected users may get early access; terms govern the access period." })}</li>
-            <li>{pick({ zh: "有效问题反馈可获得对应奖励，具体以活动规则为准。", en: "Valid feedback may receive rewards according to the activity rules." })}</li>
-            <li>{pick({ zh: "用户信息严格保密，仅用于产品研究和 Beta 招募。", en: "User information is confidential and used only for product research and Beta recruitment." })}</li>
-          </ul>
-          <div className="hero-actions">
-            <a className="button primary" href="./beta/">{t("cta.joinBeta")}</a>
-            <a className="button ghost" href={siteConfig.surveyUrl} target="_blank" rel="noopener noreferrer">
-              {pick({ zh: "直接打开问卷", en: "Open survey" })}
-            </a>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-export function Models() {
+export function PricingCta() {
   const { pick } = useI18n();
 
   return (
-    <section className="section" id="models" aria-labelledby="models-title">
+    <section className="section pricing-cta-section" id="pricing-cta" aria-labelledby="pricing-cta-title">
       <div className="container">
-        <div className="split">
-          <div className="split-copy">
-            <p className="eyebrow">{pick({ zh: "模型研究", en: "Model research" })}</p>
-            <h2 id="models-title">{pick({ zh: "产品验证反哺模型研究。", en: "Product validation feeds model research." })}</h2>
+        <div className="pricing-cta-panel reveal">
+          <p className="eyebrow">{pick({ zh: "按阶段与用量", en: "By stage and usage" })}</p>
+          <h2 id="pricing-cta-title">{pick({ zh: "套餐和价格。", en: "Plans and pricing." })}</h2>
+          <p>
+            {pick({
+              zh: "从个人验证到团队长任务，按并行需求、模型范围与额度强度选择适合的方案。",
+              en: "Choose a plan by concurrency, model access, and credit intensity, from individual validation to team-scale long tasks.",
+            })}
+          </p>
+          <a className="button pricing-cta-button" href="./pricing/">
+            {pick({ zh: "查看套餐与价格", en: "View plans and pricing" })}
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Safety() {
+  const { pick } = useI18n();
+
+  return (
+    <section className="section safety-section" id="safety" aria-labelledby="safety-title">
+      <div className="container">
+        <div className="safety-heading reveal">
+          <p className="eyebrow">{pick({ zh: "安全与数据边界", en: "Safety and data boundaries" })}</p>
+          <h2 id="safety-title">{pick({ zh: "旨在保障你的安全。", en: "Built to keep you safe." })}</h2>
+          <p>
+            {pick({
+              zh: "我们致力于保护用户与工作数据。安全、隐私与记忆控制是 Prima 的构建基础，而不是上线后的补丁。",
+              en: "We are committed to protecting user and work data. Safety, privacy, and memory control are foundations of Prima, not post-launch patches.",
+            })}
+          </p>
+        </div>
+        <div className="safety-grid reveal">
+          <article className="safety-card">
+            <h3>{pick({ zh: "用户隐私", en: "User privacy" })}</h3>
             <p>
-              {pick({ zh: "Prima 在真实工作流里验证连续性；Oxygen AI 把验证出的秩序带回模型层。一边减少返工，一边让推理、记忆与执行逐渐长成同一套结构。", en: "Prima validates continuity in real workflows; Oxygen AI returns that order to the model layer while reducing rework and aligning reasoning, memory, and execution." })}
+              {pick({
+                zh: "你可以了解数据如何被使用，并查看、修正或清除长期记忆中的内容。Prima 不会把私有资料默认用作训练素材。",
+                en: "Understand how data is used, then review, correct, or remove long-term memory. Prima does not treat private material as default training data.",
+              })}
             </p>
-            <a className="text-link" href="https://oxygenai.top/progress/" target="_blank" rel="noopener noreferrer">
-              {pick({ zh: "查看模型进展与研究", en: "See model progress and research" })}&nbsp;&rarr;
+            <a className="button safety-card-button" href="./privacy/">
+              {pick({ zh: "了解更多", en: "Learn more" })}
             </a>
-          </div>
-          <ResearchArtwork />
+          </article>
+          <article className="safety-card" id="minor-protection">
+            <h3>{pick({ zh: "未成年人保护", en: "Youth safety" })}</h3>
+            <p>
+              {pick({
+                zh: "我们关照青少年身心健康，了解我们的未成年人保护政策。未成年人应在监护人知情和指导下使用相关服务。",
+                en: "We support the wellbeing of young people through our minors protection policy. Minors should use relevant services with guardian awareness and guidance.",
+              })}
+            </p>
+            <a className="button safety-card-button" href="./terms/#minor-protection">
+              {pick({ zh: "了解更多", en: "Learn more" })}
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function ReservationCta() {
+  const { pick } = useI18n();
+
+  return (
+    <section className="cta-section" id="reservation" aria-labelledby="reservation-cta-title">
+      <div className="container reveal">
+        <p className="eyebrow">{pick({ zh: "公测预约", en: "Beta reservations" })}</p>
+        <PhraseTitle id="reservation-cta-title" title={{ zh: "12 月 14 日，预约 Prima 公测", en: "Reserve Prima beta on 14 December" }} />
+        <p className="section-copy">
+          {pick({ zh: "公测预约将在北京时间 2026 年 12 月 14 日 00:00 开放。正式入口开放前，页面会持续显示倒计时。", en: "Public beta reservations open at 00:00 Beijing time on 14 December 2026. The countdown remains available until the official entry opens." })}
+        </p>
+        <div className="hero-actions">
+          <a className="button primary" href="./reservation/">{pick({ zh: "查看预约倒计时", en: "View reservation countdown" })}</a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Inspiration() {
+  const { locale, pick } = useI18n();
+
+  return (
+    <section className="section inspiration-section" id="inspiration" aria-labelledby="inspiration-title">
+      <div className="container">
+        <div className="inspiration-heading reveal">
+          <h2 id="inspiration-title">{pick({ zh: "获取灵感", en: "Find inspiration" })}</h2>
+          <p>{pick({ zh: "了解人们如何使用 Prima。", en: "See how people use Prima." })}</p>
+        </div>
+        <div className="inspiration-grid reveal">
+          {inspirations.map((item) => (
+            <a
+              className="inspiration-card"
+              href={item.href}
+              key={item.title.en}
+              aria-label={`${item.title[locale]}：${pick({ zh: "查看套餐详情", en: "View plan details" })}`}
+            >
+              <div className={`inspiration-media inspiration-media-${item.artwork}`}>
+                <InspirationArtwork kind={item.artwork} />
+              </div>
+              <div className="inspiration-card-copy">
+                <div>
+                  <h3>{item.title[locale]}</h3>
+                  <p>{item.copy[locale]}</p>
+                </div>
+                <span className="inspiration-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <path d="M4 10h11M11 5l5 5-5 5" />
+                  </svg>
+                </span>
+              </div>
+            </a>
+          ))}
         </div>
       </div>
     </section>
