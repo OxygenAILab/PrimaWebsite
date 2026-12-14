@@ -4,7 +4,7 @@ import { useI18n } from "../i18n";
 
 type Release = {
   id: string;
-  platform: "windows" | "linux" | "android";
+  platform: "windows";
   format: string;
   filename: string;
   bytes: number;
@@ -25,41 +25,11 @@ const FALLBACK_RELEASES: Release[] = [
     id: "windows",
     platform: "windows",
     format: "Launcher EXE",
-    filename: "PrimaLauncher-26.1.0-alpha.3-x64.exe",
-    bytes: 114_251_972,
-    sha256: "eda0b25b451b47dd06988496341ec549c9cb087b214e0e85aba15a52600fc568",
+    filename: "PrimaLauncher-26.1.0-alpha.5-x64.exe",
+    bytes: 114_255_625,
+    sha256: "f82ebc269dfbf837a99fc37dba2c2500d88ce87e7899be837b1baa47e74e06ce",
     available: true,
     download_path: "/download/api/files/windows",
-  },
-  {
-    id: "linux-appimage",
-    platform: "linux",
-    format: "AppImage",
-    filename: "PrimaApp-0.1.0.AppImage",
-    bytes: 555_615_541,
-    sha256: "c40129709a487aa1d11beda8374d926f36b177f2dc870076ef10f97e4f6cc090",
-    available: true,
-    download_path: "/download/api/files/linux-appimage",
-  },
-  {
-    id: "linux-deb",
-    platform: "linux",
-    format: "DEB",
-    filename: "primaapp_0.1.0_amd64.deb",
-    bytes: 469_462_332,
-    sha256: "7c8dd4ceb510a068547607f3f2c23dc9450d33a5550c8f79ca289e6c5b8059e1",
-    available: true,
-    download_path: "/download/api/files/linux-deb",
-  },
-  {
-    id: "android",
-    platform: "android",
-    format: "APK",
-    filename: "primaapp-0.1.0-release.apk",
-    bytes: 4_714_041,
-    sha256: "26a0db31e785791d1ce9802e541495011f57de26d8090ca3521b5648b93cd730",
-    available: false,
-    download_path: "/download/api/files/android",
   },
 ];
 
@@ -127,38 +97,6 @@ export default function Download() {
               })}
             </p>
           </div>
-        </div>
-      </section>
-
-      <section className="container download-stage download-stage-reverse" aria-labelledby="download-mobile-title">
-        <div className="download-stage-grid">
-          <div className="download-stage-copy">
-            <p className="eyebrow">Prima on mobile</p>
-            <h2 id="download-mobile-title">
-              {pick({ zh: "下载移动版 Prima。", en: "Download Prima for mobile." })}
-            </h2>
-            <p className="lead">
-              {pick({
-                zh: "离开桌面时继续查看长任务、补充上下文，并接收关键进展。移动端仍在 Alpha 测试中，能力和平台支持会逐步扩展。",
-                en: "Keep an eye on long tasks, add context, and receive key progress while away from your desk. Mobile remains in Alpha, with capabilities and platform support expanding over time.",
-              })}
-            </p>
-            <div className="download-mobile-actions">
-              <button className="button primary download-button" type="button" disabled>
-                {pick({ zh: "Android APK 暂未开放", en: "Android APK coming later" })}
-              </button>
-              <button className="button ghost" type="button" disabled>
-                {pick({ zh: "iOS 暂未开放", en: "iOS coming later" })}
-              </button>
-            </div>
-            <p className="download-action-note">
-              {pick({
-                zh: "Android APK 与 iOS 版本目前均未开放下载。",
-                en: "Android APK and iOS releases are not available for download yet.",
-              })}
-            </p>
-          </div>
-          <div className="download-visual download-visual-mobile" aria-hidden="true" />
         </div>
       </section>
 

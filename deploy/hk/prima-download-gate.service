@@ -16,7 +16,7 @@ ProtectSystem=strict
 ProtectHome=true
 StateDirectory=prima-reservation
 StateDirectoryMode=0750
-ReadOnlyPaths=/opt/1panel/www/sites/lab.oxygenai.top/index/releases
+ReadOnlyPaths=/opt/1panel/www/sites/lab.oxygenai.top/index/releases /srv/prima-service/state/launcher-assets
 ReadWritePaths=/var/lib/prima-reservation
 
 [Install]

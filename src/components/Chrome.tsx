@@ -329,10 +329,8 @@ export function Header({ active = "home" }: { active?: PrimaPage }) {
           >
             <a
               className="button primary compact"
-              href={siteConfig.accountUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={pick({ zh: "登录 OxygenAccount", en: "Sign in to OxygenAccount" })}
+              href={siteConfig.loginUrl}
+              aria-label={pick({ zh: "使用 OxygenAccount 授权登录", en: "Authorize with OxygenAccount" })}
             >
               {pick({ zh: "登录", en: "Sign in" })}
             </a>

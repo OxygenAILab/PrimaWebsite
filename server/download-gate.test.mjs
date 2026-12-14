@@ -36,12 +36,14 @@ test("range parsing accepts bounded, open, and suffix ranges", () => {
 });
 
 test("the Windows download is the published PrimaLauncher alpha", () => {
-  const windows = RELEASES.find((release) => release.id === "windows");
-  assert.equal(windows.filename, "PrimaLauncher-26.1.0-alpha.3-x64.exe");
-  assert.equal(windows.bytes, 114_251_972);
+  assert.equal(RELEASES.length, 1);
+  const windows = RELEASES[0];
+  assert.equal(windows.platform, "windows");
+  assert.equal(windows.filename, "PrimaLauncher-26.1.0-alpha.5-x64.exe");
+  assert.equal(windows.bytes, 114_255_625);
   assert.equal(
     windows.sha256,
-    "eda0b25b451b47dd06988496341ec549c9cb087b214e0e85aba15a52600fc568",
+    "f82ebc269dfbf837a99fc37dba2c2500d88ce87e7899be837b1baa47e74e06ce",
   );
 });
 
@@ -147,6 +149,16 @@ test("open gate serves public files and scoped sessions", async () => {
   const gate = createDownloadGate({ config, now: () => now });
   const gatePort = await listen(gate);
   const base = `http://127.0.0.1:${gatePort}`;
+  const siteGate = createDownloadGate({
+    config: {
+      ...config,
+      allowedSubjects: new Set(),
+      subjectEmails: new Map(),
+    },
+    now: () => now,
+  });
+  const siteGatePort = await listen(siteGate);
+  const siteBase = `http://127.0.0.1:${siteGatePort}`;
 
   try {
     const publicStatus = await fetch(`${base}/download/api/status`).then((response) =>
@@ -196,7 +208,40 @@ test("open gate serves public files and scoped sessions", async () => {
     });
     assert.equal(download.status, 206);
     assert.equal(await download.text(), "down");
+
+    const siteStart = await fetch(
+      `${siteBase}/download/api/auth/start?mode=site`,
+      { redirect: "manual" },
+    );
+    assert.equal(siteStart.status, 303);
+    const siteLocation = new URL(siteStart.headers.get("location"));
+    const siteFlowCookie = siteStart.headers.get("set-cookie").split(";")[0];
+    assert.equal(
+      siteLocation.pathname,
+      "/oauth2/authorize",
+    );
+    assert.equal(siteLocation.searchParams.get("prompt"), "consent");
+    const siteState = siteLocation.searchParams.get("state");
+    const siteCallback = await fetch(
+      `${siteBase}/download/api/auth/callback?code=test&state=${encodeURIComponent(siteState)}`,
+      {
+        redirect: "manual",
+        headers: { cookie: siteFlowCookie },
+      },
+    );
+    assert.equal(siteCallback.status, 303);
+    assert.equal(siteCallback.headers.get("location"), "/?auth=ok");
+    const siteSessionCookie = siteCallback.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("prima_download_session="))
+      .split(";")[0];
+    const siteDownloadStatus = await fetch(`${siteBase}/download/api/status`, {
+      headers: { cookie: siteSessionCookie },
+    }).then((response) => response.json());
+    assert.equal(siteDownloadStatus.signed_in, false);
+    assert.equal(siteDownloadStatus.authorized, false);
   } finally {
+    await close(siteGate);
     await close(gate);
     await close(account);
   }

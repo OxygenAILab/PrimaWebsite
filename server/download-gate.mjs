@@ -37,37 +37,10 @@ export const RELEASES = [
     id: "windows",
     platform: "windows",
     format: "Launcher EXE",
-    filename: "PrimaLauncher-26.1.0-alpha.3-x64.exe",
-    bytes: 114_251_972,
-    sha256: "eda0b25b451b47dd06988496341ec549c9cb087b214e0e85aba15a52600fc568",
+    filename: "PrimaLauncher-26.1.0-alpha.5-x64.exe",
+    bytes: 114_255_625,
+    sha256: "f82ebc269dfbf837a99fc37dba2c2500d88ce87e7899be837b1baa47e74e06ce",
     contentType: "application/vnd.microsoft.portable-executable",
-  },
-  {
-    id: "linux-appimage",
-    platform: "linux",
-    format: "AppImage",
-    filename: "PrimaApp-0.1.0.AppImage",
-    bytes: 555_615_541,
-    sha256: "c40129709a487aa1d11beda8374d926f36b177f2dc870076ef10f97e4f6cc090",
-    contentType: "application/octet-stream",
-  },
-  {
-    id: "linux-deb",
-    platform: "linux",
-    format: "DEB",
-    filename: "primaapp_0.1.0_amd64.deb",
-    bytes: 469_462_332,
-    sha256: "7c8dd4ceb510a068547607f3f2c23dc9450d33a5550c8f79ca289e6c5b8059e1",
-    contentType: "application/vnd.debian.binary-package",
-  },
-  {
-    id: "android",
-    platform: "android",
-    format: "APK",
-    filename: "primaapp-0.1.0-release.apk",
-    bytes: 4_714_041,
-    sha256: "26a0db31e785791d1ce9802e541495011f57de26d8090ca3521b5648b93cd730",
-    contentType: "application/vnd.android.package-archive",
   },
 ];
 
@@ -258,7 +231,7 @@ export function configFromEnv(env = process.env) {
       String(env.PRIMA_DOWNLOAD_SECURE_COOKIES ?? "true").toLowerCase() !== "false",
     fileRoot: resolve(
       env.PRIMA_DOWNLOAD_FILE_ROOT ??
-        "/opt/1panel/www/sites/lab.oxygenai.top/index/releases",
+        "/srv/prima-service/state/launcher-assets",
     ),
     staticDir: env.PRIMA_DOWNLOAD_STATIC_DIR
       ? resolve(env.PRIMA_DOWNLOAD_STATIC_DIR)
@@ -318,6 +291,7 @@ function accountSessionFromRequest(request, config, now) {
 function sessionFromRequest(request, config, now) {
   const payload = accountSessionFromRequest(request, config, now);
   if (!payload) return null;
+  if (payload.kind !== "download") return null;
   const email = config.subjectEmails.get(payload.sub);
   if (!email || !config.allowedSubjects.has(payload.sub)) return null;
   return { ...payload, email };
@@ -341,7 +315,9 @@ function reservationOpen(config, now) {
 
 function safeReturnPath(value, fallback = "/download/") {
   const path = String(value ?? "");
-  return path === "/download/" || path === "/reservation/" ? path : fallback;
+  return path === "/" || path === "/download/" || path === "/reservation/"
+    ? path
+    : fallback;
 }
 
 function authorizedAdmin(request, config) {
@@ -431,15 +407,26 @@ async function readJwks(config, fetchImpl, cache) {
 }
 
 function startLogin(request, response, config, now, options = {}) {
-  const kind = options.kind === "reservation" ? "reservation" : "download";
+  const kind =
+    options.kind === "reservation"
+      ? "reservation"
+      : options.kind === "site"
+        ? "site"
+        : "download";
   const returnTo = safeReturnPath(
     options.returnTo,
-    kind === "reservation" ? "/reservation/" : "/download/",
+    kind === "reservation"
+      ? "/reservation/"
+      : kind === "site"
+        ? "/"
+        : "/download/",
   );
   const open =
     kind === "reservation"
       ? reservationOpen(config, now)
-      : isOpenAt(config.openAt, now);
+      : kind === "site"
+        ? true
+        : isOpenAt(config.openAt, now);
   if (!open) {
     redirect(response, `${returnTo}?auth_error=not_open`);
     return;
@@ -450,7 +437,11 @@ function startLogin(request, response, config, now, options = {}) {
       ? accountSession?.kind === "reservation"
         ? accountSession
         : null
-      : sessionFromRequest(request, config, now);
+      : kind === "site"
+        ? accountSession?.kind === "site"
+          ? accountSession
+          : null
+        : sessionFromRequest(request, config, now);
   if (existing) {
     redirect(response, `${returnTo}?auth=ok`);
     return;
@@ -492,10 +483,19 @@ function startLogin(request, response, config, now, options = {}) {
 async function finishLogin(request, response, url, config, now, fetchImpl, jwksCache) {
   const state = url.searchParams.get("state") ?? "";
   const flow = flowFromRequest(request, config, now);
-  const kind = flow?.kind === "reservation" ? "reservation" : "download";
+  const kind =
+    flow?.kind === "reservation"
+      ? "reservation"
+      : flow?.kind === "site"
+        ? "site"
+        : "download";
   const returnTo = safeReturnPath(
     flow?.returnTo,
-    kind === "reservation" ? "/reservation/" : "/download/",
+    kind === "reservation"
+      ? "/reservation/"
+      : kind === "site"
+        ? "/"
+        : "/download/",
   );
   const clearFlow = cookie(FLOW_COOKIE, "", {
     path: "/download/api",
@@ -506,7 +506,9 @@ async function finishLogin(request, response, url, config, now, fetchImpl, jwksC
   const open =
     kind === "reservation"
       ? reservationOpen(config, now)
-      : isOpenAt(config.openAt, now);
+      : kind === "site"
+        ? true
+        : isOpenAt(config.openAt, now);
   if (!open) {
     redirect(response, `${returnTo}?auth_error=not_open`, {
       "Set-Cookie": clearFlow,
@@ -555,7 +557,9 @@ async function finishLogin(request, response, url, config, now, fetchImpl, jwksC
       emailVerified &&
       accountType === "user" &&
       Boolean(subject) &&
-      (kind === "reservation" || config.allowedSubjects.has(subject));
+      (kind === "reservation" ||
+        kind === "site" ||
+        config.allowedSubjects.has(subject));
     if (!eligible) {
       console.error(
         JSON.stringify({
@@ -563,6 +567,8 @@ async function finishLogin(request, response, url, config, now, fetchImpl, jwksC
           event:
             kind === "reservation"
               ? "reservation_auth_denied"
+              : kind === "site"
+                ? "site_auth_denied"
               : "download_gate_denied",
           subject_present: Boolean(subject),
           email_verified: emailVerified,
@@ -609,7 +615,9 @@ async function finishLogin(request, response, url, config, now, fetchImpl, jwksC
         event:
           kind === "reservation"
             ? "reservation_oauth_failed"
-            : "download_gate_oauth_failed",
+            : kind === "site"
+              ? "site_oauth_failed"
+              : "download_gate_oauth_failed",
         message: error instanceof Error ? error.message : String(error),
       }),
     );
@@ -885,7 +893,14 @@ export function createDownloadGate(options) {
     }
 
     if (url.pathname === "/download/api/auth/start" && method === "GET") {
-      startLogin(request, response, config, observed);
+      if (url.searchParams.get("mode") === "site") {
+        startLogin(request, response, config, observed, {
+          kind: "site",
+          returnTo: "/",
+        });
+      } else {
+        startLogin(request, response, config, observed);
+      }
       return;
     }
 

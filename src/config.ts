@@ -4,6 +4,7 @@ export const siteConfig = {
   brandShortName: "Prima",
   oxygenUrl: "https://oxygenai.top/",
   accountUrl: "https://account.oxygenai.top/",
+  loginUrl: "/download/api/auth/start?mode=site",
   labUrl: "https://lab.oxygenai.top/",
   primaHubUrl: "https://hub.primaai.top/",
   reservationOpenAt: "2026-12-14T00:00:00+08:00",
