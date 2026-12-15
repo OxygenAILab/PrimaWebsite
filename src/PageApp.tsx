@@ -12,6 +12,7 @@ export type PrimaPage =
   | "pricing"
   | "model-list"
   | "download"
+  | "changelog"
   | "privacy"
   | "terms"
   | "plan-overview"

@@ -15,7 +15,7 @@ npm run preview
 ## 页面结构
 
 多入口静态站。React 正文页为首页以及
-`download/ model-list/ pricing/ plans/overview/ plans/free/ plans/basic/ plans/plus/ plans/pro/ plans/prima/
+`download/ changelog/ model-list/ pricing/ plans/overview/ plans/free/ plans/basic/ plans/plus/ plans/pro/ plans/prima/
 privacy/ reservation/ terms/`。
 `about/ how-it-works/ roadmap/ faq/ beta/` 是不挂 React 的静态跳转页；旧内容页分别回到首页、
 定价、公测预约或对应的新入口。`scenarios/` 与 `security/` 已下线并回到定价页。

@@ -38,6 +38,7 @@ const navEntries: NavEntry[] = [
     ],
   },
   { id: "download", page: "download", label: { zh: "下载", en: "Download" } },
+  { id: "changelog", page: "changelog", label: { zh: "更新日志", en: "Changelog" } },
 ];
 
 const reservationOpenAt = Date.parse(siteConfig.reservationOpenAt);
@@ -490,6 +491,7 @@ const footerProduct: Array<{ path: string; label: Localized }> = [
   { path: "plans/overview/", label: { zh: "定价", en: "Pricing" } },
   { path: "model-list/", label: { zh: "模型列表", en: "Model list" } },
   { path: "download/", label: { zh: "下载", en: "Download" } },
+  { path: "changelog/", label: { zh: "更新日志", en: "Changelog" } },
 ];
 
 export function Footer({ active = "home" }: { active?: PrimaPage }) {

@@ -20,6 +20,7 @@ export default defineConfig({
         "model-list": resolve(__dirname, "model-list/index.html"),
         faq: resolve(__dirname, "faq/index.html"),
         download: resolve(__dirname, "download/index.html"),
+        changelog: resolve(__dirname, "changelog/index.html"),
         privacy: resolve(__dirname, "privacy/index.html"),
         terms: resolve(__dirname, "terms/index.html"),
         "plan-overview": resolve(__dirname, "plans/overview/index.html"),
