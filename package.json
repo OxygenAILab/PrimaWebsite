@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "catalog:sync": "node scripts/generate-model-catalog.mjs",
+    "catalog:check": "node scripts/generate-model-catalog.mjs --check",
+    "build": "npm run catalog:sync && tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "tsc --noEmit",
+    "lint": "npm run catalog:check && tsc --noEmit",
     "test:gate": "node --test server/download-gate.test.mjs",
     "start:gate": "node server/download-gate.mjs"
   },

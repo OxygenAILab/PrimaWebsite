@@ -1,0 +1,437 @@
+{
+  "schema_version": "prima-model-catalog/v1",
+  "revision": "2026-12-15.1",
+  "source_url": "https://primaai.top/model-list/",
+  "plans": [
+    {
+      "id": "free",
+      "label": "Free",
+      "rank": 0
+    },
+    {
+      "id": "spark",
+      "label": "Spark",
+      "rank": 1
+    },
+    {
+      "id": "spark-plus",
+      "label": "Spark+",
+      "rank": 2
+    },
+    {
+      "id": "prima",
+      "label": "Prima",
+      "rank": 3
+    }
+  ],
+  "subscription_plans": [
+    {
+      "code": "prima.free.monthly",
+      "public_plan": "free"
+    },
+    {
+      "code": "prima.freeplus.monthly",
+      "public_plan": "prima"
+    },
+    {
+      "code": "prima.start.monthly",
+      "public_plan": "spark"
+    },
+    {
+      "code": "prima.basic.monthly",
+      "public_plan": "spark-plus"
+    },
+    {
+      "code": "prima.plus.monthly",
+      "public_plan": "spark-plus"
+    },
+    {
+      "code": "prima.pro.monthly",
+      "public_plan": "spark-plus"
+    },
+    {
+      "code": "prima.plus2x.monthly",
+      "public_plan": "prima"
+    },
+    {
+      "code": "prima.plus5x.monthly",
+      "public_plan": "prima"
+    },
+    {
+      "code": "prima.pro10x.monthly",
+      "public_plan": "prima"
+    },
+    {
+      "code": "prima.pro20x.monthly",
+      "public_plan": "prima"
+    },
+    {
+      "code": "prima.pro25x.monthly",
+      "public_plan": "prima"
+    }
+  ],
+  "media_policy": {
+    "public_plans": [
+      "free",
+      "spark",
+      "spark-plus",
+      "prima"
+    ],
+    "source_group_prefixes": [
+      "image-",
+      "video-",
+      "embedding-"
+    ]
+  },
+  "vendors": {
+    "deepseek": {
+      "key": "deepseek",
+      "name": {
+        "zh": "DeepSeek",
+        "en": "DeepSeek"
+      },
+      "icon": "/vendors/deepseek.svg"
+    },
+    "moonshot": {
+      "key": "moonshot",
+      "name": {
+        "zh": "月之暗面",
+        "en": "Moonshot AI"
+      },
+      "icon": "/vendors/moonshot.svg"
+    },
+    "zhipu": {
+      "key": "zhipu",
+      "name": {
+        "zh": "智谱",
+        "en": "Zhipu AI"
+      },
+      "icon": "/vendors/zai.svg"
+    },
+    "qwen": {
+      "key": "qwen",
+      "name": {
+        "zh": "阿里通义",
+        "en": "Alibaba Qwen"
+      },
+      "icon": "/vendors/qwen.svg"
+    },
+    "minimax": {
+      "key": "minimax",
+      "name": {
+        "zh": "MiniMax",
+        "en": "MiniMax"
+      },
+      "icon": "/vendors/minimax.svg"
+    },
+    "xiaomi": {
+      "key": "xiaomi",
+      "name": {
+        "zh": "小米",
+        "en": "Xiaomi"
+      },
+      "icon": "/vendors/xiaomi.svg"
+    },
+    "bytedance": {
+      "key": "bytedance",
+      "name": {
+        "zh": "字节跳动",
+        "en": "ByteDance"
+      },
+      "icon": "/vendors/bytedance.svg"
+    },
+    "stepfun": {
+      "key": "stepfun",
+      "name": {
+        "zh": "阶跃星辰",
+        "en": "StepFun"
+      },
+      "icon": "/vendors/stepfun.svg"
+    }
+  },
+  "models": [
+    {
+      "id": 1,
+      "key": "deepseek-v3.2",
+      "plan": "free",
+      "name": "DeepSeek V3.2",
+      "vendor": "deepseek",
+      "modality": "text",
+      "aliases": [
+        "deepseek-3.2"
+      ]
+    },
+    {
+      "id": 2,
+      "key": "kimi-k2.5",
+      "plan": "free",
+      "name": "Kimi K2.5",
+      "vendor": "moonshot",
+      "modality": "text",
+      "aliases": [
+        "kimi-k2.5"
+      ]
+    },
+    {
+      "id": 3,
+      "key": "glm-5.3-flash",
+      "plan": "free",
+      "name": "GLM 5.3 Flash",
+      "vendor": "zhipu",
+      "modality": "text",
+      "aliases": [
+        "glm-5.3-flash",
+        "glm-5.3-flashx"
+      ]
+    },
+    {
+      "id": 4,
+      "key": "qwen3.8-flash",
+      "plan": "free",
+      "name": "Qwen3.8 Flash",
+      "vendor": "qwen",
+      "modality": "text",
+      "aliases": [
+        "qwen3.8-flash"
+      ]
+    },
+    {
+      "id": 5,
+      "key": "minimax-m3.1-flash",
+      "plan": "free",
+      "name": "MiniMax M3.1 Flash",
+      "vendor": "minimax",
+      "modality": "text",
+      "aliases": [
+        "minimax-m3.1-flash"
+      ]
+    },
+    {
+      "id": 6,
+      "key": "mimo-v2.6-flash",
+      "plan": "free",
+      "name": "MiMo V2.6 Flash",
+      "vendor": "xiaomi",
+      "modality": "text",
+      "aliases": [
+        "mimo-v2.6-flash"
+      ]
+    },
+    {
+      "id": 7,
+      "key": "doubao-seed-2.1-turbo",
+      "plan": "spark",
+      "name": "Doubao Seed 2.1 Turbo",
+      "vendor": "bytedance",
+      "modality": "text",
+      "aliases": [
+        "doubao-seed-2-1-turbo"
+      ]
+    },
+    {
+      "id": 8,
+      "key": "deepseek-v4.1-flash",
+      "plan": "spark",
+      "name": "DeepSeek V4.1 Flash",
+      "vendor": "deepseek",
+      "modality": "text",
+      "aliases": [
+        "deepseek-flash",
+        "deepseek-v4.1-flash",
+        "deepseek-v4.1-flash-1017"
+      ]
+    },
+    {
+      "id": 9,
+      "key": "minimax-m3",
+      "plan": "spark",
+      "name": "MiniMax M3",
+      "vendor": "minimax",
+      "modality": "text",
+      "aliases": [
+        "minimax-m3"
+      ]
+    },
+    {
+      "id": 10,
+      "key": "mimo-v2.6-pro",
+      "plan": "spark",
+      "name": "MiMo V2.6 Pro",
+      "vendor": "xiaomi",
+      "modality": "text",
+      "aliases": [
+        "mimo-v2.6-pro"
+      ]
+    },
+    {
+      "id": 11,
+      "key": "doubao-seed-code",
+      "plan": "spark",
+      "name": "Doubao Seed Code",
+      "vendor": "bytedance",
+      "modality": "text",
+      "aliases": [
+        "doubao-seed-code"
+      ]
+    },
+    {
+      "id": 12,
+      "key": "kimi-k2.7-code",
+      "plan": "spark",
+      "name": "Kimi K2.7 Code",
+      "vendor": "moonshot",
+      "modality": "text",
+      "aliases": [
+        "kimi-k2.7-code"
+      ]
+    },
+    {
+      "id": 13,
+      "key": "minimax-m2.7",
+      "plan": "spark",
+      "name": "MiniMax M2.7",
+      "vendor": "minimax",
+      "modality": "text",
+      "aliases": [
+        "minimax-m2.7"
+      ]
+    },
+    {
+      "id": 14,
+      "key": "deepseek-v4-pro",
+      "plan": "spark-plus",
+      "name": "DeepSeek V4 Pro",
+      "vendor": "deepseek",
+      "modality": "text",
+      "aliases": [
+        "deepseek-v4-pro",
+        "deepseek-v4-pro-0813"
+      ]
+    },
+    {
+      "id": 15,
+      "key": "glm-5.3",
+      "plan": "spark-plus",
+      "name": "GLM 5.3",
+      "vendor": "zhipu",
+      "modality": "text",
+      "aliases": [
+        "glm-5.3"
+      ]
+    },
+    {
+      "id": 16,
+      "key": "qwen3.8-max",
+      "plan": "spark-plus",
+      "name": "Qwen3.8 Max",
+      "vendor": "qwen",
+      "modality": "text",
+      "aliases": [
+        "qwen3.8-27b",
+        "qwen3.8-max",
+        "qwen3.8-max-0902"
+      ]
+    },
+    {
+      "id": 17,
+      "key": "kimi-k3.1-pro",
+      "plan": "spark-plus",
+      "name": "Kimi K3.1 Pro",
+      "vendor": "moonshot",
+      "modality": "text",
+      "aliases": [
+        "kimi-k3.1-pro"
+      ]
+    },
+    {
+      "id": 18,
+      "key": "minimax-m4",
+      "plan": "spark-plus",
+      "name": "MiniMax M4",
+      "vendor": "minimax",
+      "modality": "text",
+      "aliases": [
+        "minimax-m4"
+      ]
+    },
+    {
+      "id": 19,
+      "key": "doubao-seed-2.1-pro",
+      "plan": "spark-plus",
+      "name": "Doubao Seed 2.1 Pro",
+      "vendor": "bytedance",
+      "modality": "text",
+      "aliases": [
+        "doubao-seed-2-1-pro",
+        "doubao-seed-2.1-pro",
+        "doubao-2.1-pro"
+      ]
+    },
+    {
+      "id": 20,
+      "key": "glm-5.2",
+      "plan": "spark-plus",
+      "name": "GLM 5.2",
+      "vendor": "zhipu",
+      "modality": "text",
+      "aliases": [
+        "glm-5.2"
+      ]
+    },
+    {
+      "id": 21,
+      "key": "qwen4-max",
+      "plan": "prima",
+      "name": "Qwen4 Max",
+      "vendor": "qwen",
+      "modality": "text",
+      "aliases": [
+        "qwen4-max"
+      ]
+    },
+    {
+      "id": 22,
+      "key": "glm-5.4",
+      "plan": "prima",
+      "name": "GLM 5.4",
+      "vendor": "zhipu",
+      "modality": "text",
+      "aliases": [
+        "glm-5.4"
+      ]
+    },
+    {
+      "id": 23,
+      "key": "kimi-k3",
+      "plan": "prima",
+      "name": "Kimi K3",
+      "vendor": "moonshot",
+      "modality": "text",
+      "aliases": [
+        "kimi-k3"
+      ]
+    },
+    {
+      "id": 24,
+      "key": "kimi-k3.1-pro-highspeed",
+      "plan": "prima",
+      "name": "Kimi K3.1 Pro Highspeed",
+      "vendor": "moonshot",
+      "modality": "text",
+      "aliases": [
+        "kimi-k3.1-pro-highspeed"
+      ]
+    },
+    {
+      "id": 25,
+      "key": "step-5-preview",
+      "plan": "prima",
+      "name": "Step 5 Preview",
+      "vendor": "stepfun",
+      "modality": "text",
+      "aliases": [
+        "step-5-preview"
+      ]
+    }
+  ]
+}
