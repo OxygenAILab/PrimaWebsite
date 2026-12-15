@@ -5,6 +5,16 @@ import { resolve } from "node:path";
 export default defineConfig({
   plugins: [react()],
   base: "./",
+  server: {
+    proxy: {
+      "/changelog/api": "http://127.0.0.1:8091",
+    },
+  },
+  preview: {
+    proxy: {
+      "/changelog/api": "http://127.0.0.1:8091",
+    },
+  },
   build: {
     rollupOptions: {
       input: {

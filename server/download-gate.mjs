@@ -21,6 +21,8 @@ const RESERVATION_DURATION_MS = 5 * 24 * 60 * 60 * 1000;
 const RESERVATION_SESSION_TTL_SECONDS = 5 * 24 * 60 * 60;
 const DEFAULT_OPEN_AT = "2026-11-22T20:45:00+08:00";
 const DEFAULT_RESERVATION_OPEN_AT = "2026-12-14T00:00:00+08:00";
+const DEFAULT_RELEASE_CATALOG_URL = "https://service.primaai.top/api/v1/releases";
+const RELEASE_LOG_TTL_MS = 5 * 60 * 1000;
 const DEFAULT_ALPHA_ACCOUNTS = [
   ["01ae2e62-92c8-42c5-a09b-1aabfe5b5d8a", "alphatest1@oxygenai.top"],
   ["c2853c9c-844c-4a9e-9e10-3e8fde9003ba", "alphatest2@oxygenai.top"],
@@ -200,6 +202,9 @@ export function configFromEnv(env = process.env) {
   const publicUrl = parsePublicUrl(
     env.PRIMA_DOWNLOAD_PUBLIC_URL ?? "https://prima.oxygenai.top",
   );
+  const releaseCatalogUrl = String(
+    env.PRIMA_RELEASE_CATALOG_URL ?? DEFAULT_RELEASE_CATALOG_URL,
+  ).trim();
   const clientId = String(env.PRIMA_DOWNLOAD_OIDC_CLIENT_ID ?? "").trim();
   if (!clientId) throw new Error("PRIMA_DOWNLOAD_OIDC_CLIENT_ID is required");
   const sessionSecret = String(env.PRIMA_DOWNLOAD_SESSION_SECRET ?? "").trim();
@@ -218,6 +223,7 @@ export function configFromEnv(env = process.env) {
   return {
     openAt,
     publicUrl,
+    releaseCatalogUrl,
     issuer: parsePublicUrl(
       env.PRIMA_DOWNLOAD_OIDC_ISSUER ?? "https://account.oxygenai.top",
     ),
@@ -709,12 +715,79 @@ function serveStatic(response, config, pathname) {
   return true;
 }
 
+async function fetchUpstreamJson(fetchImpl, url) {
+  const response = await fetchImpl(url, {
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) {
+    throw new Error(`release catalog returned HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+async function loadReleaseLog(fetchImpl, catalogUrl) {
+  const catalog = await fetchUpstreamJson(fetchImpl, catalogUrl);
+  const names = Array.isArray(catalog?.catalog)
+    ? catalog.catalog.filter((item) => item && typeof item.name === "string")
+    : [];
+  if (names.length === 0) {
+    throw new Error("release catalog has no products");
+  }
+
+  const settled = await Promise.allSettled(
+    names.map(async (item) => {
+      const url = new URL(catalogUrl);
+      url.searchParams.set("name", item.name);
+      return {
+        item,
+        document: await fetchUpstreamJson(fetchImpl, url.toString()),
+      };
+    }),
+  );
+
+  const products = [];
+  for (const result of settled) {
+    if (result.status !== "fulfilled") continue;
+    const { item, document } = result.value;
+    const releases = (Array.isArray(document?.releases) ? document.releases : [])
+      .filter((release) => release && typeof release.version === "string")
+      .map((release) => ({
+        version: release.version,
+        channel: typeof release.channel === "string" ? release.channel : "",
+        notes: typeof release.notes === "string" ? release.notes : "",
+        withdrawn: release.withdrawn === true,
+      }));
+    if (releases.length === 0) continue;
+    products.push({
+      name: item.name,
+      latest: typeof item.latest === "string" ? item.latest : null,
+      releases,
+    });
+  }
+
+  if (products.length === 0) {
+    throw new Error("release catalog returned no release history");
+  }
+
+  return {
+    fetched_at: new Date().toISOString(),
+    source: catalogUrl,
+    products,
+  };
+}
+
 export function createDownloadGate(options) {
   const config = options.config;
   const releases = config.releases ?? RELEASES;
   const now = options.now ?? (() => Date.now());
   const fetchImpl = options.fetch ?? fetch;
   const jwksCache = { value: null };
+  const releaseLogCache = {
+    value: null,
+    expiresAt: 0,
+    pending: null,
+  };
   const ownsReservationStore = !options.reservationStore;
   const reservationStore =
     options.reservationStore ??
@@ -736,6 +809,54 @@ export function createDownloadGate(options) {
         reservation_count: reservationStore.count(),
         releases: releases.length,
       });
+      return;
+    }
+
+    if (url.pathname === "/changelog/api/releases" && method === "GET") {
+      if (releaseLogCache.value && releaseLogCache.expiresAt > observed) {
+        json(response, 200, releaseLogCache.value, {
+          "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
+        });
+        return;
+      }
+
+      if (!releaseLogCache.pending) {
+        releaseLogCache.pending = loadReleaseLog(
+          fetchImpl,
+          config.releaseCatalogUrl ?? DEFAULT_RELEASE_CATALOG_URL,
+        );
+      }
+
+      try {
+        const value = await releaseLogCache.pending;
+        releaseLogCache.value = value;
+        releaseLogCache.expiresAt = observed + RELEASE_LOG_TTL_MS;
+        json(response, 200, value, {
+          "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
+        });
+      } catch (error) {
+        if (releaseLogCache.value) {
+          json(
+            response,
+            200,
+            {
+              ...releaseLogCache.value,
+              stale: true,
+              warning: "release_catalog_refresh_failed",
+            },
+            {
+              "Cache-Control": "public, max-age=30, stale-while-revalidate=300",
+            },
+          );
+        } else {
+          json(response, 502, {
+            error: "release_catalog_unavailable",
+            message: error instanceof Error ? error.message : String(error),
+          });
+        }
+      } finally {
+        releaseLogCache.pending = null;
+      }
       return;
     }
 

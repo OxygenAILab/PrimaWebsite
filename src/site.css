@@ -473,6 +473,123 @@ h3 {
     z-index: 90;
   }
 }
+
+.software-release-groups {
+  border-top: 1px solid var(--border);
+}
+.software-release-summary {
+  padding: 14px 0;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--border);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+}
+.software-release-group {
+  padding: 30px 0 10px;
+  border-bottom: 1px solid var(--border);
+}
+.software-release-group > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 18px;
+}
+.software-release-group > header > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.software-release-group > header span {
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+}
+.software-release-group h3 {
+  font-family: var(--font-display);
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: 500;
+}
+.software-release-group > header > p {
+  color: var(--ink-3);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.software-release-group ol {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+.software-release-group li {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 28px;
+  padding: 20px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.software-release-group li:last-child {
+  border-bottom: 0;
+}
+.software-release-version {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.software-release-version strong {
+  width: 100%;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: .88rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.software-release-version span,
+.software-release-version em {
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--ink-3);
+  font-size: .68rem;
+  font-style: normal;
+  line-height: 1.4;
+}
+.software-release-version em {
+  color: #8d5038;
+  border-color: rgba(141, 80, 56, .24);
+}
+.software-release-group li > p {
+  max-width: 78ch;
+  color: var(--ink-2);
+  font-size: .9rem;
+  line-height: 1.72;
+  white-space: pre-line;
+}
+
+@media (max-width: 760px) {
+  .software-release-group > header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .software-release-group > header > p {
+    padding-left: 28px;
+  }
+  .software-release-group li {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding-block: 18px;
+  }
+  .software-release-version {
+    align-items: center;
+  }
+  .software-release-version strong {
+    width: auto;
+  }
+}
 .section-rail-list {
   list-style: none;
   margin: 0;

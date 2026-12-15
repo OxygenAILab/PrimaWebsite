@@ -32,6 +32,9 @@ privacy/ reservation/ terms/`。
 去重写入 `/var/lib/prima-reservation/reservations.sqlite`。预约窗口固定为开放后 5 天。
 服务端测试使用 `npm run test:gate`。
 
+`/changelog/` 展示 Prima 软件的版本历史，并通过 `/changelog/api/releases` 从
+Prima Service 软件发布目录同步 Prima、PrimaLauncher、各平台安装包和官方技能包。
+
 ## 约定
 
 - 文案双语：数据层用 `Localized`（`{ zh, en }`）对象，组件里用 `useI18n().pick({ zh, en })`；

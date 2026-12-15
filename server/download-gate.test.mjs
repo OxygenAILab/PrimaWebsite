@@ -61,6 +61,73 @@ test("opening time is inclusive and based on the supplied clock", () => {
   assert.equal(isOpenAt(openAt, openAt), true);
 });
 
+test("the software changelog aggregates Prima Service release history", async () => {
+  const catalogUrl = "https://catalog.test/api/v1/releases";
+  const fakeFetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/api/v1/releases" && !url.searchParams.has("name")) {
+      return new Response(JSON.stringify({
+        catalog: [
+          { name: "prima", latest: "26.1.0-alpha.4" },
+          { name: "prima-launcher", latest: "26.1.0-alpha.6" },
+        ],
+      }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    const name = url.searchParams.get("name");
+    return new Response(JSON.stringify({
+      releases: [
+        {
+          name,
+          version: name === "prima" ? "26.1.0-alpha.4" : "26.1.0-alpha.6",
+          channel: "stable",
+          notes: `${name} release notes`,
+          withdrawn: false,
+        },
+      ],
+    }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  const gate = createDownloadGate({
+    config: {
+      openAt: Date.parse("2026-11-22T20:45:00+08:00"),
+      publicUrl: "http://127.0.0.1:1",
+      reservationOpenAt: Date.parse("2026-12-14T00:00:00+08:00"),
+      reservationCloseAt: Date.parse("2026-12-19T00:00:00+08:00"),
+      sessionSecret: "s".repeat(48),
+      cookieDomain: "",
+      secureCookies: false,
+      fileRoot: tmpdir(),
+      staticDir: "",
+      allowedSubjects: new Set(),
+      subjectEmails: new Map(),
+      releases: [],
+      releaseCatalogUrl: catalogUrl,
+    },
+    fetch: fakeFetch,
+  });
+  const port = await listen(gate);
+  try {
+    const response = await fetch(
+      `http://127.0.0.1:${port}/changelog/api/releases`,
+    );
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.products.length, 2);
+    assert.deepEqual(
+      body.products.map((product) => product.name),
+      ["prima", "prima-launcher"],
+    );
+    assert.equal(body.products[0].releases[0].notes, "prima release notes");
+  } finally {
+    await close(gate);
+  }
+});
+
 test("open gate serves public files and scoped sessions", async () => {
   const fileRoot = mkdtempSync(join(tmpdir(), "prima-download-gate-"));
   for (const release of RELEASES) {

@@ -1,135 +1,169 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CircleAlert, RefreshCw, Rss } from "lucide-react";
+import { ArrowUpRight, CircleAlert, RefreshCw, ServerCog } from "lucide-react";
 import { siteConfig } from "../config";
-import { useI18n } from "../i18n";
+import { useI18n, type Locale } from "../i18n";
 
-type ChangelogItem = {
-  id: string;
-  title: string;
-  description: string;
-  href: string;
-  publishedAt: string;
+type SoftwareRelease = {
+  version: string;
+  channel: string;
+  notes: string;
+  withdrawn: boolean;
 };
 
-type CachedFeed = {
-  items: ChangelogItem[];
-  syncedAt: number;
+type SoftwareProduct = {
+  name: string;
+  latest: string | null;
+  releases: SoftwareRelease[];
+};
+
+type ReleaseLog = {
+  fetchedAt: number;
+  products: SoftwareProduct[];
+  stale: boolean;
 };
 
 type SyncStatus = "loading" | "refreshing" | "ready" | "stale" | "error";
 
-const CACHE_KEY = "prima-changelog-feed-v1";
+const CACHE_KEY = "prima-software-changelog-v1";
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+
+const productOrder = [
+  "prima",
+  "prima-launcher",
+  "primaapp-windows",
+  "primaapp-desktop",
+  "primaapp-linux",
+  "primaapp-android",
+  "primaapp-web",
+  "prima-official-skills",
+];
+
+const productLabels: Record<string, { zh: string; en: string }> = {
+  prima: { zh: "Prima 核心发布", en: "Prima core releases" },
+  "prima-launcher": { zh: "PrimaLauncher", en: "PrimaLauncher" },
+  "primaapp-windows": { zh: "Prima · Windows", en: "Prima · Windows" },
+  "primaapp-desktop": { zh: "Prima · Desktop", en: "Prima · Desktop" },
+  "primaapp-linux": { zh: "Prima · Linux", en: "Prima · Linux" },
+  "primaapp-android": { zh: "Prima · Android", en: "Prima · Android" },
+  "primaapp-web": { zh: "Prima · Web", en: "Prima · Web" },
+  "prima-official-skills": { zh: "官方技能包", en: "Official Skills" },
+};
 
 const copy = {
   eyebrow: { zh: "Prima", en: "Prima" },
   title: { zh: "更新日志", en: "Changelog" },
   lead: {
-    zh: "产品、模型与平台更新会从 OxygenAI 官方发布说明自动同步到这里，无需重新发布 Prima 官网。",
-    en: "Product, model, and platform updates sync automatically from the official OxygenAI release notes without redeploying the Prima site.",
+    zh: "Prima 客户端、PrimaLauncher、各平台安装包与官方技能包的软件版本记录。",
+    en: "Software version history for Prima, PrimaLauncher, platform packages, and official skills.",
   },
-  source: { zh: "OxygenAI 官方发布说明", en: "Official OxygenAI release notes" },
-  latest: { zh: "最新更新", en: "Latest updates" },
+  source: { zh: "Prima Service 软件发布目录", en: "Prima Service release catalog" },
+  latest: { zh: "版本历史", en: "Version history" },
   latestLead: {
-    zh: "每次进入页面都会检查更新；保持页面打开时，每 5 分钟自动刷新一次。",
-    en: "The feed is checked whenever the page opens and refreshes every five minutes while it remains open.",
+    zh: "这里只展示软件发布版本，不包含博客、研究或公司动态。页面保持打开时每 5 分钟自动同步。",
+    en: "Only software releases appear here: no blog posts, research, or company news. The catalog refreshes every five minutes while this page remains open.",
   },
-  official: { zh: "查看完整官方日志", en: "Open the official release log" },
+  official: { zh: "查看下载与安装", en: "View downloads and installation" },
   refresh: { zh: "立即同步", en: "Sync now" },
   refreshing: { zh: "正在同步…", en: "Syncing..." },
-  loading: { zh: "正在载入官方日志…", en: "Loading the official feed..." },
+  loading: { zh: "正在载入软件版本…", en: "Loading software releases..." },
   synced: { zh: "上次同步", en: "Last synced" },
   notSynced: { zh: "尚未完成首次同步", en: "Not synced yet" },
-  auto: { zh: "自动同步已开启", en: "Auto-sync enabled" },
+  auto: { zh: "软件发布同步已开启", en: "Software release sync enabled" },
   stale: {
-    zh: "当前显示最近一次成功同步的内容，网络恢复后会自动更新。",
-    en: "Showing the last successful sync. The feed will update automatically when connectivity returns.",
+    zh: "当前显示最近一次成功同步的版本目录，网络恢复后会自动更新。",
+    en: "Showing the last successful release catalog. It will update automatically when connectivity returns.",
   },
-  errorTitle: { zh: "暂时无法同步官方日志", en: "The official feed is temporarily unavailable" },
+  errorTitle: { zh: "暂时无法同步软件版本", en: "Software releases are temporarily unavailable" },
   errorCopy: {
-    zh: "可以直接前往 OxygenAI 发布说明查看最新内容，或稍后重试。",
-    en: "Open the OxygenAI release notes directly for the latest entries, or try again shortly.",
+    zh: "可以前往下载页确认当前版本，或稍后重试。",
+    en: "Open the download page to confirm the current build, or try again shortly.",
   },
   retry: { zh: "重新同步", en: "Try again" },
   empty: {
-    zh: "官方日志暂时没有可显示的条目。",
-    en: "The official feed does not currently contain any entries.",
+    zh: "软件发布目录暂时没有可显示的版本。",
+    en: "The software release catalog currently has no published versions.",
   },
-  languageNote: {
-    zh: "官方条目标题保留发布时的语言。",
-    en: "Official entry titles remain in their published language.",
+  latestVersion: { zh: "最新版本", en: "Latest" },
+  versions: { zh: "{count} 个版本", en: "{count} versions" },
+  withdrawn: { zh: "已撤回", en: "Withdrawn" },
+  noNotes: { zh: "该版本没有附加发布说明。", en: "No additional release notes were published for this build." },
+  originalLanguage: {
+    zh: "版本说明由发布系统原样提供。",
+    en: "Release notes are shown as supplied by the publishing system.",
   },
 } satisfies Record<string, { zh: string; en: string }>;
 
-function readCache(): CachedFeed | null {
+function productLabel(name: string, locale: Locale) {
+  return productLabels[name]?.[locale] ?? name;
+}
+
+function normalizeReleaseLog(input: unknown): ReleaseLog | null {
+  if (!input || typeof input !== "object") return null;
+  const value = input as {
+    fetched_at?: unknown;
+    stale?: unknown;
+    products?: unknown;
+  };
+  if (!Array.isArray(value.products)) return null;
+  const products: SoftwareProduct[] = [];
+  for (const rawProduct of value.products) {
+    if (!rawProduct || typeof rawProduct !== "object") continue;
+    const product = rawProduct as {
+      name?: unknown;
+      latest?: unknown;
+      releases?: unknown;
+    };
+    if (typeof product.name !== "string" || !Array.isArray(product.releases)) continue;
+    const releases: SoftwareRelease[] = [];
+    for (const rawRelease of product.releases) {
+      if (!rawRelease || typeof rawRelease !== "object") continue;
+      const release = rawRelease as Record<string, unknown>;
+      if (typeof release.version !== "string") continue;
+      releases.push({
+        version: release.version,
+        channel: typeof release.channel === "string" ? release.channel : "",
+        notes: typeof release.notes === "string" ? release.notes : "",
+        withdrawn: release.withdrawn === true,
+      });
+    }
+    if (releases.length === 0) continue;
+    products.push({
+      name: product.name,
+      latest: typeof product.latest === "string" ? product.latest : null,
+      releases,
+    });
+  }
+  if (products.length === 0) return null;
+  products.sort((left, right) => {
+    const leftIndex = productOrder.indexOf(left.name);
+    const rightIndex = productOrder.indexOf(right.name);
+    if (leftIndex !== -1 || rightIndex !== -1) {
+      if (leftIndex === -1) return 1;
+      if (rightIndex === -1) return -1;
+      return leftIndex - rightIndex;
+    }
+    return left.name.localeCompare(right.name);
+  });
+  const fetchedAt = typeof value.fetched_at === "string"
+    ? Date.parse(value.fetched_at)
+    : Date.now();
+  return {
+    fetchedAt: Number.isFinite(fetchedAt) ? fetchedAt : Date.now(),
+    products,
+    stale: value.stale === true,
+  };
+}
+
+function readCache(): ReleaseLog | null {
   try {
     const raw = window.localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<CachedFeed>;
-    if (
-      !Array.isArray(parsed.items) ||
-      !parsed.items.every((item) => (
-        item &&
-        typeof item.id === "string" &&
-        typeof item.title === "string" &&
-        typeof item.description === "string" &&
-        typeof item.href === "string" &&
-        typeof item.publishedAt === "string"
-      )) ||
-      typeof parsed.syncedAt !== "number"
-    ) {
-      return null;
-    }
-    return { items: parsed.items, syncedAt: parsed.syncedAt };
+    return raw ? normalizeReleaseLog(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
 }
 
-function absoluteLink(value: string) {
-  try {
-    return new URL(value, siteConfig.changelogUrl).toString();
-  } catch {
-    return siteConfig.changelogUrl;
-  }
-}
-
-function parseFeed(source: string): ChangelogItem[] {
-  const documentNode = new DOMParser().parseFromString(source, "application/xml");
-  if (documentNode.querySelector("parsererror")) {
-    throw new Error("Invalid RSS document");
-  }
-
-  const unique = new Map<string, ChangelogItem>();
-  for (const node of Array.from(documentNode.querySelectorAll("item"))) {
-    const title = node.querySelector("title")?.textContent?.trim() ?? "";
-    const link = node.querySelector("link")?.textContent?.trim() ?? "";
-    const description = node.querySelector("description")?.textContent?.trim() ?? "";
-    const guid = node.querySelector("guid")?.textContent?.trim() ?? "";
-    const pubDate = node.querySelector("pubDate")?.textContent?.trim() ?? "";
-    const publishedAt = Number.isFinite(Date.parse(pubDate))
-      ? new Date(pubDate).toISOString()
-      : "";
-    if (!title || !link || !publishedAt) continue;
-    const href = absoluteLink(link);
-    const id = guid || href;
-    unique.set(id, { id, title, description, href, publishedAt });
-  }
-
-  return Array.from(unique.values()).sort(
-    (left, right) => Date.parse(right.publishedAt) - Date.parse(left.publishedAt),
-  );
-}
-
-function formatDate(value: string, locale: "zh" | "en") {
-  return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-GB", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(new Date(value));
-}
-
-function formatSyncTime(value: number | null, locale: "zh" | "en") {
+function formatSyncTime(value: number | null, locale: Locale) {
   if (!value) return copy.notSynced[locale];
   return new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-GB", {
     month: "short",
@@ -139,14 +173,18 @@ function formatSyncTime(value: number | null, locale: "zh" | "en") {
   }).format(new Date(value));
 }
 
+function versionLabel(count: number, locale: Locale) {
+  return copy.versions[locale].replace("{count}", String(count));
+}
+
 export default function Changelog() {
   const { locale } = useI18n();
-  const [cached] = useState<CachedFeed | null>(() => readCache());
-  const [items, setItems] = useState<ChangelogItem[]>(cached?.items ?? []);
-  const [syncedAt, setSyncedAt] = useState<number | null>(cached?.syncedAt ?? null);
+  const [cached] = useState<ReleaseLog | null>(() => readCache());
+  const [products, setProducts] = useState<SoftwareProduct[]>(cached?.products ?? []);
+  const [syncedAt, setSyncedAt] = useState<number | null>(cached?.fetchedAt ?? null);
   const [status, setStatus] = useState<SyncStatus>(cached ? "ready" : "loading");
   const inFlight = useRef(false);
-  const itemsRef = useRef(items);
+  const productsRef = useRef(products);
   const syncedAtRef = useRef<number | null>(syncedAt);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -155,8 +193,8 @@ export default function Changelog() {
   }, [locale]);
 
   useEffect(() => {
-    itemsRef.current = items;
-  }, [items]);
+    productsRef.current = products;
+  }, [products]);
 
   useEffect(() => {
     syncedAtRef.current = syncedAt;
@@ -168,35 +206,29 @@ export default function Changelog() {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setStatus(itemsRef.current.length > 0 ? "refreshing" : "loading");
+    setStatus(productsRef.current.length > 0 ? "refreshing" : "loading");
 
     try {
       const response = await fetch(siteConfig.changelogFeedUrl, {
         cache: "no-cache",
-        headers: {
-          Accept: "application/rss+xml, application/xml, text/xml",
-        },
-        mode: "cors",
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
         signal: controller.signal,
       });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
-      const nextItems = parseFeed(await response.text());
-      if (nextItems.length === 0) {
-        throw new Error("Empty release feed");
+      const next = normalizeReleaseLog(await response.json());
+      if (!next) {
+        throw new Error("Empty software release catalog");
       }
-      const nextSyncedAt = Date.now();
-      setItems(nextItems);
-      setSyncedAt(nextSyncedAt);
-      setStatus("ready");
-      window.localStorage.setItem(
-        CACHE_KEY,
-        JSON.stringify({ items: nextItems, syncedAt: nextSyncedAt } satisfies CachedFeed),
-      );
+      setProducts(next.products);
+      setSyncedAt(next.fetchedAt);
+      setStatus(next.stale ? "stale" : "ready");
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify(next));
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setStatus(itemsRef.current.length > 0 ? "stale" : "error");
+      setStatus(productsRef.current.length > 0 ? "stale" : "error");
     } finally {
       inFlight.current = false;
     }
@@ -225,7 +257,8 @@ export default function Changelog() {
   }, [refresh]);
 
   const busy = status === "loading" || status === "refreshing";
-  const hasItems = items.length > 0;
+  const hasProducts = products.length > 0;
+  const totalReleases = products.reduce((total, product) => total + product.releases.length, 0);
 
   return (
     <main id="main" className="changelog-page">
@@ -251,11 +284,11 @@ export default function Changelog() {
       <section className="container changelog-content" aria-labelledby="changelog-latest-title">
         <header className="changelog-content-head">
           <div>
-            <p className="eyebrow"><Rss size={14} aria-hidden="true" />{copy.auto[locale]}</p>
+            <p className="eyebrow"><ServerCog size={14} aria-hidden="true" />{copy.auto[locale]}</p>
             <h2 id="changelog-latest-title">{copy.latest[locale]}</h2>
             <p>{copy.latestLead[locale]}</p>
           </div>
-          <a href={siteConfig.changelogUrl} target="_blank" rel="noopener noreferrer">
+          <a href={siteConfig.changelogUrl}>
             {copy.official[locale]}
             <ArrowUpRight size={16} aria-hidden="true" />
           </a>
@@ -268,7 +301,7 @@ export default function Changelog() {
           </p>
         ) : null}
 
-        {!hasItems && busy ? (
+        {!hasProducts && busy ? (
           <div className="changelog-skeleton" aria-label={copy.loading[locale]}>
             {[0, 1, 2].map((index) => (
               <div key={index} className="changelog-skeleton-row">
@@ -279,49 +312,50 @@ export default function Changelog() {
           </div>
         ) : null}
 
-        {!hasItems && status === "error" ? (
+        {!hasProducts && status === "error" ? (
           <div className="changelog-empty" role="alert">
             <CircleAlert size={24} aria-hidden="true" />
             <h2>{copy.errorTitle[locale]}</h2>
             <p>{copy.errorCopy[locale]}</p>
             <div>
               <button type="button" onClick={() => void refresh()}>{copy.retry[locale]}</button>
-              <a href={siteConfig.changelogUrl} target="_blank" rel="noopener noreferrer">
-                {copy.official[locale]}
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
+              <a href={siteConfig.changelogUrl}>{copy.official[locale]}</a>
             </div>
           </div>
         ) : null}
 
-        {hasItems ? (
-          <ol className="changelog-list">
-            {items.map((item, index) => (
-              <li key={item.id}>
-                <a href={item.href} target="_blank" rel="noopener noreferrer">
-                  <span className="changelog-index">{String(index + 1).padStart(2, "0")}</span>
-                  <time dateTime={item.publishedAt}>{formatDate(item.publishedAt, locale)}</time>
+        {hasProducts ? (
+          <div className="software-release-groups">
+            <p className="software-release-summary">{versionLabel(totalReleases, locale)}</p>
+            {products.map((product, productIndex) => (
+              <section className="software-release-group" key={product.name}>
+                <header>
                   <div>
-                    <h3>{item.title}</h3>
-                    {item.description ? <p>{item.description}</p> : null}
+                    <span>{String(productIndex + 1).padStart(2, "0")}</span>
+                    <h3>{productLabel(product.name, locale)}</h3>
                   </div>
-                  <ArrowUpRight size={18} aria-hidden="true" />
-                </a>
-              </li>
+                  <p>{copy.latestVersion[locale]} · {product.latest ?? product.releases[0]?.version}</p>
+                </header>
+                <ol>
+                  {product.releases.map((release) => (
+                    <li key={`${product.name}-${release.version}`}>
+                      <div className="software-release-version">
+                        <strong>{release.version}</strong>
+                        <span>{release.channel || "release"}</span>
+                        {release.withdrawn ? <em>{copy.withdrawn[locale]}</em> : null}
+                      </div>
+                      <p>{release.notes || copy.noNotes[locale]}</p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
             ))}
-          </ol>
-        ) : null}
-
-        {hasItems && status === "error" ? (
-          <p className="changelog-notice" role="status">
-            <CircleAlert size={16} aria-hidden="true" />
-            {copy.errorCopy[locale]}
-          </p>
+          </div>
         ) : null}
 
         <footer className="changelog-footer">
-          <p>{copy.languageNote[locale]}</p>
-          <a href={siteConfig.changelogUrl} target="_blank" rel="noopener noreferrer">
+          <p>{copy.originalLanguage[locale]}</p>
+          <a href={siteConfig.changelogUrl}>
             {copy.official[locale]}
             <ArrowUpRight size={15} aria-hidden="true" />
           </a>
