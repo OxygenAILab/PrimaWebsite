@@ -61,33 +61,41 @@ test("opening time is inclusive and based on the supplied clock", () => {
   assert.equal(isOpenAt(openAt, openAt), true);
 });
 
-test("the software changelog aggregates Prima Service release history", async () => {
-  const catalogUrl = "https://catalog.test/api/v1/releases";
-  const fakeFetch = async (input) => {
-    const url = new URL(String(input));
-    if (url.pathname === "/api/v1/releases" && !url.searchParams.has("name")) {
-      return new Response(JSON.stringify({
-        catalog: [
-          { name: "prima", latest: "26.1.0-alpha.4" },
-          { name: "prima-launcher", latest: "26.1.0-alpha.6" },
-        ],
-      }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
-    }
-    const name = url.searchParams.get("name");
-    return new Response(JSON.stringify({
-      releases: [
-        {
-          name,
-          version: name === "prima" ? "26.1.0-alpha.4" : "26.1.0-alpha.6",
-          channel: "stable",
-          notes: `${name} release notes`,
-          withdrawn: false,
+test("the software changelog serves the authoritative Beta 8 release", async () => {
+  const releaseUrl =
+    "https://oxygen.test/products/release-notes/prima-software.json";
+  const releaseDocument = {
+    schema: "prima-software-releases/v1",
+    generated_at: "2026-12-14T00:00:00+08:00",
+    releases: [
+      {
+        version: "v26.0 Beta 8",
+        build: "1078",
+        channel: "BetaA / BetaB",
+        published_at: "2026-12-14",
+        status: "current",
+        title: {
+          zh: "Prima BetaA / BetaB 版本更新公告",
+          en: "Prima BetaA / BetaB release notes",
         },
-      ],
-    }), {
+        summary: {
+          zh: "本次版本同时面向 BetaA、BetaB 两条测试分支推送。",
+          en: "This release ships to both BetaA and BetaB.",
+        },
+        release_url: "/news/prima-beta-8/",
+        changes: [
+          {
+            title: { zh: "Harness 第二代重构", en: "Second-generation Harness rewrite" },
+            body: { zh: "前端及配套后端从零重构。", en: "The frontend and backend were rebuilt." },
+            tickets: ["#0021"],
+          },
+        ],
+      },
+    ],
+  };
+  const fakeFetch = async (input) => {
+    assert.equal(String(input), releaseUrl);
+    return new Response(JSON.stringify(releaseDocument), {
       status: 200,
       headers: { "content-type": "application/json" },
     });
@@ -106,7 +114,7 @@ test("the software changelog aggregates Prima Service release history", async ()
       allowedSubjects: new Set(),
       subjectEmails: new Map(),
       releases: [],
-      releaseCatalogUrl: catalogUrl,
+      softwareReleaseUrl: releaseUrl,
     },
     fetch: fakeFetch,
   });
@@ -117,12 +125,12 @@ test("the software changelog aggregates Prima Service release history", async ()
     );
     assert.equal(response.status, 200);
     const body = await response.json();
-    assert.equal(body.products.length, 2);
-    assert.deepEqual(
-      body.products.map((product) => product.name),
-      ["prima", "prima-launcher"],
-    );
-    assert.equal(body.products[0].releases[0].notes, "prima release notes");
+    assert.equal(body.source, releaseUrl);
+    assert.equal(body.releases.length, 1);
+    assert.equal(body.releases[0].version, "v26.0 Beta 8");
+    assert.equal(body.releases[0].build, "1078");
+    assert.equal(body.releases[0].channel, "BetaA / BetaB");
+    assert.equal(body.releases[0].published_at, "2026-12-14");
   } finally {
     await close(gate);
   }

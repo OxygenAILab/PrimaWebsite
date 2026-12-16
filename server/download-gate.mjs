@@ -21,7 +21,8 @@ const RESERVATION_DURATION_MS = 5 * 24 * 60 * 60 * 1000;
 const RESERVATION_SESSION_TTL_SECONDS = 5 * 24 * 60 * 60;
 const DEFAULT_OPEN_AT = "2026-11-22T20:45:00+08:00";
 const DEFAULT_RESERVATION_OPEN_AT = "2026-12-14T00:00:00+08:00";
-const DEFAULT_RELEASE_CATALOG_URL = "https://service.primaai.top/api/v1/releases";
+const DEFAULT_SOFTWARE_RELEASE_URL =
+  "https://oxygenai.top/products/release-notes/prima-software.json";
 const RELEASE_LOG_TTL_MS = 5 * 60 * 1000;
 const DEFAULT_ALPHA_ACCOUNTS = [
   ["01ae2e62-92c8-42c5-a09b-1aabfe5b5d8a", "alphatest1@oxygenai.top"],
@@ -202,8 +203,8 @@ export function configFromEnv(env = process.env) {
   const publicUrl = parsePublicUrl(
     env.PRIMA_DOWNLOAD_PUBLIC_URL ?? "https://prima.oxygenai.top",
   );
-  const releaseCatalogUrl = String(
-    env.PRIMA_RELEASE_CATALOG_URL ?? DEFAULT_RELEASE_CATALOG_URL,
+  const softwareReleaseUrl = String(
+    env.PRIMA_SOFTWARE_RELEASE_URL ?? DEFAULT_SOFTWARE_RELEASE_URL,
   ).trim();
   const clientId = String(env.PRIMA_DOWNLOAD_OIDC_CLIENT_ID ?? "").trim();
   if (!clientId) throw new Error("PRIMA_DOWNLOAD_OIDC_CLIENT_ID is required");
@@ -223,7 +224,7 @@ export function configFromEnv(env = process.env) {
   return {
     openAt,
     publicUrl,
-    releaseCatalogUrl,
+    softwareReleaseUrl,
     issuer: parsePublicUrl(
       env.PRIMA_DOWNLOAD_OIDC_ISSUER ?? "https://account.oxygenai.top",
     ),
@@ -726,54 +727,22 @@ async function fetchUpstreamJson(fetchImpl, url) {
   return response.json();
 }
 
-async function loadReleaseLog(fetchImpl, catalogUrl) {
-  const catalog = await fetchUpstreamJson(fetchImpl, catalogUrl);
-  const names = Array.isArray(catalog?.catalog)
-    ? catalog.catalog.filter((item) => item && typeof item.name === "string")
-    : [];
-  if (names.length === 0) {
-    throw new Error("release catalog has no products");
+async function loadReleaseLog(fetchImpl, releaseUrl) {
+  const document = await fetchUpstreamJson(fetchImpl, releaseUrl);
+  if (
+    document?.schema !== "prima-software-releases/v1" ||
+    !Array.isArray(document.releases) ||
+    document.releases.length === 0
+  ) {
+    throw new Error("software release document is invalid");
   }
-
-  const settled = await Promise.allSettled(
-    names.map(async (item) => {
-      const url = new URL(catalogUrl);
-      url.searchParams.set("name", item.name);
-      return {
-        item,
-        document: await fetchUpstreamJson(fetchImpl, url.toString()),
-      };
-    }),
-  );
-
-  const products = [];
-  for (const result of settled) {
-    if (result.status !== "fulfilled") continue;
-    const { item, document } = result.value;
-    const releases = (Array.isArray(document?.releases) ? document.releases : [])
-      .filter((release) => release && typeof release.version === "string")
-      .map((release) => ({
-        version: release.version,
-        channel: typeof release.channel === "string" ? release.channel : "",
-        notes: typeof release.notes === "string" ? release.notes : "",
-        withdrawn: release.withdrawn === true,
-      }));
-    if (releases.length === 0) continue;
-    products.push({
-      name: item.name,
-      latest: typeof item.latest === "string" ? item.latest : null,
-      releases,
-    });
-  }
-
-  if (products.length === 0) {
-    throw new Error("release catalog returned no release history");
-  }
-
   return {
-    fetched_at: new Date().toISOString(),
-    source: catalogUrl,
-    products,
+    generated_at:
+      typeof document.generated_at === "string"
+        ? document.generated_at
+        : new Date().toISOString(),
+    source: releaseUrl,
+    releases: document.releases,
   };
 }
 
@@ -823,7 +792,7 @@ export function createDownloadGate(options) {
       if (!releaseLogCache.pending) {
         releaseLogCache.pending = loadReleaseLog(
           fetchImpl,
-          config.releaseCatalogUrl ?? DEFAULT_RELEASE_CATALOG_URL,
+          config.softwareReleaseUrl ?? DEFAULT_SOFTWARE_RELEASE_URL,
         );
       }
 
