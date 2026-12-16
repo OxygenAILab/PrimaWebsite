@@ -30,3 +30,8 @@
 
 - Prima commit: `25009b2`.
 - Static backup SHA-256: `19787f96ffc1b33d25df81b5ad54c750cef50663ee30eb55cca9d21ccdc56b02`.
+
+## Remaining external state
+
+- Bing still returned no official results immediately after IndexNow submission; recrawl is asynchronous.
+- The canonical OxygenAI-zone robots response may remain in Cloudflare's existing four-hour edge cache until TTL expiry. The origin and cache-busted response already include the sitemap.
