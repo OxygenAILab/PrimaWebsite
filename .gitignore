@@ -1,3 +1,4 @@
 dist/
+.seo-ssr/
 node_modules/
 *.tsbuildinfo
