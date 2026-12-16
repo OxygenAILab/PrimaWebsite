@@ -13,12 +13,20 @@
 - [x] Declare the canonical sitemap in robots.txt.
 - [x] Add the IndexNow key and submission script.
 - [x] Add strict 404 handling to the production Nginx source.
-- [ ] Deploy the static site and Nginx configuration.
-- [ ] Submit all sitemap URLs through IndexNow.
-- [ ] Verify live raw HTML, status codes and rendered behavior.
+- [x] Deploy the static site and Nginx configuration.
+- [x] Submit all sitemap URLs through IndexNow.
+- [x] Verify live raw HTML, status codes and rendered behavior.
 
 ## Verification
 
 - `npm run lint`: passed.
 - `npm run build`: passed; 14 HTML entries prerendered.
 - `npm run test:gate`: 9/9 passed.
+- IndexNow accepted all 14 sitemap URLs with HTTP 202.
+- Live home, pricing and changelog pages expose static H1, paragraph copy and JSON-LD before hydration.
+- Unknown paths return 404; the production Nginx test and reload passed.
+
+## Deployment
+
+- Prima commit: `25009b2`.
+- Static backup SHA-256: `19787f96ffc1b33d25df81b5ad54c750cef50663ee30eb55cca9d21ccdc56b02`.
