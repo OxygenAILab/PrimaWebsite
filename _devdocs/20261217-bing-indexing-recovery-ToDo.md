@@ -16,6 +16,8 @@
 - [x] Deploy the static site and Nginx configuration.
 - [x] Submit all sitemap URLs through IndexNow.
 - [x] Verify live raw HTML, status codes and rendered behavior.
+- [x] Add and verify both sites in Bing Webmaster Tools.
+- [x] Submit both sitemaps and the complete sitemap URL sets.
 
 ## Verification
 
@@ -30,8 +32,15 @@
 
 - Prima commit: `25009b2`.
 - Static backup SHA-256: `19787f96ffc1b33d25df81b5ad54c750cef50663ee30eb55cca9d21ccdc56b02`.
+- Bing Webmaster XML verification file:
+  `/opt/1panel/www/sites/prima.oxygenai.top/index/BingSiteAuth.xml`.
+- Bing Webmaster shows `prima.oxygenai.top` alongside `oxygenai.top`.
+- Sitemap submission shows `Submitted / Processing`.
+- URL Submission accepted all 14 Prima sitemap URLs.
+- URL Inspection reports `Indexed successfully`, `No SEO/GEO issues found`, and two markup types.
+- Re-indexing was requested for the Prima homepage.
 
 ## Remaining external state
 
-- Bing still returned no official results immediately after IndexNow submission; recrawl is asynchronous.
+- Bing backend already reports the homepage as indexed with no SEO/GEO issues; public `site:` output can lag and varies by region/account.
 - The canonical OxygenAI-zone robots response may remain in Cloudflare's existing four-hour edge cache until TTL expiry. The origin and cache-busted response already include the sitemap.
