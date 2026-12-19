@@ -29,7 +29,9 @@ privacy/ reservation/ terms/`。
 
 `server/download-gate.mjs` 同时提供下载状态与公测预约 API。HK 上的
 `prima-download-gate.service` 使用 OxygenAccount OAuth/PKCE 会话，将每个账号的预约
-去重写入 `/var/lib/prima-reservation/reservations.sqlite`。预约窗口固定为开放后 5 天。
+去重写入 `/var/lib/prima-reservation/reservations.sqlite`。预约窗口由
+`PRIMA_RESERVATION_OPEN_AT` 与 `PRIMA_RESERVATION_CLOSE_AT` 指定（默认
+`2026-12-14T00:00:00+08:00` 至 `2027-01-01T00:00:00+08:00`）。
 服务端测试使用 `npm run test:gate`。
 
 `/changelog/` 展示 Prima 软件的版本历史，并通过 `/changelog/api/releases` 读取

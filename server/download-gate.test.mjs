@@ -7,6 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
+  configFromEnv,
   createDownloadGate,
   isOpenAt,
   parseRange,
@@ -480,6 +481,8 @@ test("reservation API requires a signed account, stores unique subjects, and exp
     assert.equal(status.reserved, true);
     assert.equal(status.count, 1);
     assert.equal(status.account.name, "Reservation User");
+    assert.equal(status.close_at, "2026-12-18T16:00:00.000Z");
+    assert.equal(status.duration_days, 5);
 
     const admin = await fetch(`${base}/reservation/api/admin/list`, {
       headers: { authorization: "Bearer admin-secret" },
@@ -491,6 +494,26 @@ test("reservation API requires a signed account, stores unique subjects, and exp
     await close(gate);
     reservationStore.close();
   }
+});
+
+test("reservation window defaults to 2027-01-01 00:00 +08:00 and honours PRIMA_RESERVATION_CLOSE_AT", () => {
+  const baseEnv = {
+    PRIMA_DOWNLOAD_OIDC_CLIENT_ID: "oa_test",
+    PRIMA_DOWNLOAD_SESSION_SECRET: "s".repeat(48),
+  };
+  const defaults = configFromEnv(baseEnv);
+  assert.equal(new Date(defaults.reservationOpenAt).toISOString(), "2026-12-13T16:00:00.000Z");
+  assert.equal(new Date(defaults.reservationCloseAt).toISOString(), "2026-12-31T16:00:00.000Z");
+
+  const extended = configFromEnv({
+    ...baseEnv,
+    PRIMA_RESERVATION_CLOSE_AT: "2027-01-02T00:00:00+08:00",
+  });
+  assert.equal(extended.reservationCloseAt, Date.parse("2027-01-02T00:00:00+08:00"));
+  assert.throws(
+    () => configFromEnv({ ...baseEnv, PRIMA_RESERVATION_CLOSE_AT: "2026-12-01T00:00:00+08:00" }),
+    /after PRIMA_RESERVATION_OPEN_AT/,
+  );
 });
 
 test("reservation API rejects requests outside the five-day window", async () => {

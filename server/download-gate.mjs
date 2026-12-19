@@ -17,10 +17,11 @@ const SESSION_COOKIE = "prima_download_session";
 const FLOW_COOKIE = "prima_download_flow";
 const SESSION_TTL_SECONDS = 60 * 60;
 const FLOW_TTL_SECONDS = 10 * 60;
-const RESERVATION_DURATION_MS = 5 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const RESERVATION_SESSION_TTL_SECONDS = 5 * 24 * 60 * 60;
 const DEFAULT_OPEN_AT = "2026-11-22T20:45:00+08:00";
 const DEFAULT_RESERVATION_OPEN_AT = "2026-12-14T00:00:00+08:00";
+const DEFAULT_RESERVATION_CLOSE_AT = "2027-01-01T00:00:00+08:00";
 const DEFAULT_SOFTWARE_RELEASE_URL =
   "https://oxygenai.top/products/release-notes/prima-software.json";
 const RELEASE_LOG_TTL_MS = 5 * 60 * 1000;
@@ -209,6 +210,15 @@ export function configFromEnv(env = process.env) {
   if (!Number.isFinite(reservationOpenAt)) {
     throw new Error("PRIMA_RESERVATION_OPEN_AT must be an ISO date-time");
   }
+  const reservationCloseAtText =
+    env.PRIMA_RESERVATION_CLOSE_AT ?? DEFAULT_RESERVATION_CLOSE_AT;
+  const reservationCloseAt = Date.parse(reservationCloseAtText);
+  if (!Number.isFinite(reservationCloseAt)) {
+    throw new Error("PRIMA_RESERVATION_CLOSE_AT must be an ISO date-time");
+  }
+  if (reservationCloseAt <= reservationOpenAt) {
+    throw new Error("PRIMA_RESERVATION_CLOSE_AT must be after PRIMA_RESERVATION_OPEN_AT");
+  }
   const publicUrl = parsePublicUrl(
     env.PRIMA_DOWNLOAD_PUBLIC_URL ?? "https://prima.oxygenai.top",
   );
@@ -255,7 +265,7 @@ export function configFromEnv(env = process.env) {
     allowedSubjects: new Set(subjectEmails.keys()),
     subjectEmails,
     reservationOpenAt,
-    reservationCloseAt: reservationOpenAt + RESERVATION_DURATION_MS,
+    reservationCloseAt,
     reservationDbPath: resolve(
       env.PRIMA_RESERVATION_DB_PATH ??
         "/var/lib/prima-reservation/reservations.sqlite",
@@ -850,7 +860,7 @@ export function createDownloadGate(options) {
         open_at: new Date(config.reservationOpenAt).toISOString(),
         close_at: new Date(config.reservationCloseAt).toISOString(),
         server_time: new Date(observed).toISOString(),
-        duration_days: 5,
+        duration_days: Math.round((config.reservationCloseAt - config.reservationOpenAt) / DAY_MS),
         count: reservationStore.count(),
         signed_in: Boolean(session),
         account: session

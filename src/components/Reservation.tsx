@@ -4,7 +4,7 @@ import { useI18n } from "../i18n";
 import HeroArtwork from "./HeroArtwork";
 
 const OPEN_AT = Date.parse(siteConfig.reservationOpenAt);
-const CLOSE_AT = OPEN_AT + 5 * 24 * 60 * 60 * 1000;
+const CLOSE_AT = Date.parse(siteConfig.reservationCloseAt);
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
@@ -285,10 +285,25 @@ export default function Reservation() {
                 {buttonLabel}
               </button>
               <p className="reservation-open-date" id="reservation-open-date">
-                <time dateTime={status?.open_at ?? siteConfig.reservationOpenAt}>
-                  {pick(siteConfig.reservationOpenLabel)}
-                </time>
-                <span> · UTC+8</span>
+                {isOpen || isClosed ? (
+                  <>
+                    {isClosed
+                      ? pick({ zh: "已于 ", en: "Closed on " })
+                      : pick({ zh: "截止至 ", en: "Closes " })}
+                    <time dateTime={status?.close_at ?? siteConfig.reservationCloseAt}>
+                      {pick(siteConfig.reservationCloseLabel)}
+                    </time>
+                    <span> · UTC+8</span>
+                    {isClosed ? pick({ zh: " 结束", en: "" }) : null}
+                  </>
+                ) : (
+                  <>
+                    <time dateTime={status?.open_at ?? siteConfig.reservationOpenAt}>
+                      {pick(siteConfig.reservationOpenLabel)}
+                    </time>
+                    <span> · UTC+8</span>
+                  </>
+                )}
               </p>
             </div>
 
