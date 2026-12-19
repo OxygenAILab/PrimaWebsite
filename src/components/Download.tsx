@@ -4,7 +4,7 @@ import { useI18n } from "../i18n";
 
 type Release = {
   id: string;
-  platform: "windows";
+  platform: "windows" | "linux";
   format: string;
   filename: string;
   bytes: number;
@@ -25,11 +25,21 @@ const FALLBACK_RELEASES: Release[] = [
     id: "windows",
     platform: "windows",
     format: "Launcher EXE",
-    filename: "PrimaLauncher-26.1.0-alpha.5-x64.exe",
-    bytes: 114_255_625,
-    sha256: "f82ebc269dfbf837a99fc37dba2c2500d88ce87e7899be837b1baa47e74e06ce",
+    filename: "PrimaLauncher-26.1.0-alpha.8-b20261219-x64.exe",
+    bytes: 114_258_380,
+    sha256: "b244a063b099fd5cd2bb121cbed1ef31a9fae74e5b8cc66b43a8a0792797dc40",
     available: true,
     download_path: "/download/api/files/windows",
+  },
+  {
+    id: "linux",
+    platform: "linux",
+    format: "Launcher tar.gz",
+    filename: "PrimaLauncher-26.1.0-alpha.8-linux-x64.tar.gz",
+    bytes: 125_657_131,
+    sha256: "7c74be0d5982636e987780d08244ede2c4754af542baa82bc50a8fa55acdedf1",
+    available: true,
+    download_path: "/download/api/files/linux",
   },
 ];
 
@@ -62,6 +72,7 @@ export default function Download() {
 
   const releases = status?.releases.length ? status.releases : FALLBACK_RELEASES;
   const desktopRelease = releases.find((release) => release.platform === "windows");
+  const linuxRelease = releases.find((release) => release.platform === "linux");
 
   return (
     <main id="main" className="download-page download-showcase-page">
@@ -100,6 +111,84 @@ export default function Download() {
         </div>
       </section>
 
+      <section className="container download-stage download-linux-stage" aria-labelledby="download-linux-title">
+        <div className="download-stage-grid download-linux-grid">
+          <div className="download-stage-copy download-linux-copy">
+            <p className="eyebrow">Linux Preview</p>
+            <h2 id="download-linux-title">
+              {pick({ zh: "在 Linux 上使用 Prima。", en: "Prima on Linux." })}
+            </h2>
+            <p className="lead">
+              {pick({
+                zh: "Linux x64 预览版已提供 PrimaLauncher 与配套 Core。安装后登录并激活 Beta Key，即可按提示获取并启动 Linux 版 Core。",
+                en: "The Linux x64 preview ships PrimaLauncher and its matching Core. Sign in, activate your Beta Key, and follow the prompt to install and launch the Linux Core.",
+              })}
+            </p>
+            <div className="download-actions">
+              {linuxRelease && open && linuxRelease.available ? (
+                <a className="button ghost download-button" href={linuxRelease.download_path}>
+                  {pick({ zh: "下载 Linux 版（tar.gz）", en: "Download for Linux (tar.gz)" })}
+                </a>
+              ) : (
+                <button className="button ghost download-button" type="button" disabled>
+                  {pick({ zh: "Linux 构建同步中", en: "Linux build is syncing" })}
+                </button>
+              )}
+            </div>
+            <p className="download-action-note">
+              {pick({
+                zh: "Linux x64 · Preview。支持常见桌面发行版，暂不支持应用内自动更新；下载无需登录，安装前请核对文件哈希。",
+                en: "Linux x64 · Preview. For common desktop distributions; in-app auto-update is not yet available. No sign-in is required; verify the file hash before installing.",
+              })}
+            </p>
+          </div>
+
+          <aside
+            className="download-linux-guide"
+            aria-label={pick({ zh: "Linux 安装步骤", en: "Linux installation steps" })}
+          >
+            <p className="download-linux-guide-title">
+              {pick({ zh: "安装步骤", en: "Install" })}
+            </p>
+            <ol className="download-linux-steps">
+              <li>
+                {pick({
+                  zh: "解压下载的 tar.gz 压缩包。",
+                  en: "Extract the downloaded tar.gz archive.",
+                })}
+              </li>
+              <li>
+                {pick({
+                  zh: "在解压目录运行 ",
+                  en: "Run ",
+                })}
+                <code>./install.sh</code>
+                {pick({
+                  zh: "，将 PrimaLauncher 安装到用户目录。",
+                  en: " in the extracted directory to install PrimaLauncher under your user account.",
+                })}
+              </li>
+              <li>
+                {pick({
+                  zh: "运行 ",
+                  en: "Run ",
+                })}
+                <code>prima-launcher</code>
+                {pick({
+                  zh: "，登录并激活 Beta Key，随后按提示安装 Core。",
+                  en: ", sign in, activate your Beta Key, and follow the prompt to install Core.",
+                })}
+              </li>
+            </ol>
+            <p className="download-linux-note">
+              {pick({
+                zh: "若系统未启用用户命名空间沙箱，启动脚本会自动使用 --no-sandbox。",
+                en: "If unprivileged user-namespace sandboxing is unavailable, the launcher wrapper falls back to --no-sandbox automatically.",
+              })}
+            </p>
+          </aside>
+        </div>
+      </section>
     </main>
   );
 }

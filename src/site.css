@@ -3185,6 +3185,62 @@ h3 {
   font-size: .8rem;
   line-height: 1.65;
 }
+.download-linux-stage {
+  padding-block: clamp(48px, 6vw, 80px);
+}
+.download-linux-grid {
+  align-items: start;
+}
+.download-linux-copy {
+  grid-column: 1 / span 6;
+}
+.download-linux-guide {
+  grid-column: 8 / -1;
+  min-width: 0;
+  padding: clamp(24px, 3vw, 34px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--bg-alt);
+}
+.download-linux-guide-title {
+  margin-bottom: 16px;
+  color: var(--brand-dark);
+  font-size: .76rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.download-linux-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--ink-2);
+  font-size: .95rem;
+  line-height: 1.7;
+}
+.download-linux-steps li::marker {
+  color: var(--brand);
+  font-weight: 600;
+}
+.download-linux-steps code {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: .86em;
+  overflow-wrap: anywhere;
+}
+.download-linux-note {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--ink-3);
+  font-size: .8rem;
+  line-height: 1.65;
+}
 .download-library {
   padding-top: 24px;
 }
@@ -3239,10 +3295,16 @@ h3 {
     row-gap: 32px;
   }
   .download-stage-copy,
-  .download-stage-reverse .download-stage-copy {
+  .download-stage-reverse .download-stage-copy,
+  .download-linux-copy,
+  .download-linux-guide {
     grid-column: 1 / -1;
     order: 1;
     max-width: 720px;
+  }
+  .download-linux-guide {
+    order: 2;
+    max-width: none;
   }
   .download-visual,
   .download-visual-mobile {

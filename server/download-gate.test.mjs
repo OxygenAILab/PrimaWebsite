@@ -35,15 +35,25 @@ test("range parsing accepts bounded, open, and suffix ranges", () => {
   assert.equal(parseRange("items=0-1", 100), false);
 });
 
-test("the Windows download is the published PrimaLauncher alpha", () => {
-  assert.equal(RELEASES.length, 1);
-  const windows = RELEASES[0];
+test("the download releases expose PrimaLauncher alpha for Windows and Linux preview", () => {
+  assert.equal(RELEASES.length, 2);
+  const windows = RELEASES.find((release) => release.id === "windows");
+  const linux = RELEASES.find((release) => release.id === "linux");
+  assert.ok(windows);
   assert.equal(windows.platform, "windows");
-  assert.equal(windows.filename, "PrimaLauncher-26.1.0-alpha.5-x64.exe");
-  assert.equal(windows.bytes, 114_255_625);
+  assert.equal(windows.filename, "PrimaLauncher-26.1.0-alpha.8-b20261219-x64.exe");
+  assert.equal(windows.bytes, 114_258_380);
   assert.equal(
     windows.sha256,
-    "f82ebc269dfbf837a99fc37dba2c2500d88ce87e7899be837b1baa47e74e06ce",
+    "b244a063b099fd5cd2bb121cbed1ef31a9fae74e5b8cc66b43a8a0792797dc40",
+  );
+  assert.ok(linux);
+  assert.equal(linux.platform, "linux");
+  assert.equal(linux.filename, "PrimaLauncher-26.1.0-alpha.8-linux-x64.tar.gz");
+  assert.equal(linux.bytes, 125_657_131);
+  assert.equal(
+    linux.sha256,
+    "7c74be0d5982636e987780d08244ede2c4754af542baa82bc50a8fa55acdedf1",
   );
 });
 
